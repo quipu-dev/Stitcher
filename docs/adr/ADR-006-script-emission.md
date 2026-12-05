@@ -2,7 +2,7 @@
 
 ## 状态
 
-Accepted · 2026-12-05
+Partially superseded by ADR-010 · 2026-12-05
 
 ## 背景
 
