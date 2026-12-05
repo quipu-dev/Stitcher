@@ -11,8 +11,12 @@ from stitcher.workspace import WorkspaceNotFoundError
 
 plan_app = typer.Typer(
     name="plan",
-    help="把重构操作解析成可审查的 plan.json（不写任何文件）。",
+    help="[legacy] 把重构操作解析成 plan.json；新工作流请使用 `stitcher map export`。",
     no_args_is_help=True,
+)
+
+_LEGACY_NOTICE = (
+    "[legacy] plan/scaffold 是兼容路径；AI 重构请使用 stitcher map export 生成地图。"
 )
 
 
@@ -42,6 +46,7 @@ def _write_plan(plan, out: Optional[Path]) -> None:
 
 
 def _run_plan(operations: list[PlanOperation], out: Optional[Path], root: Path) -> None:
+    typer.secho(_LEGACY_NOTICE, err=True, fg=typer.colors.YELLOW)
     app = _create_app(root)
     try:
         plan = app.run_plan(operations)
@@ -105,7 +110,8 @@ def scaffold_command(
         None, "--root", "-r", help="项目根目录；默认为当前目录。"
     ),
 ) -> None:
-    """从 plan.json 生成可独立执行的脚本目录。"""
+    """[legacy] 从 plan.json 生成可独立执行的脚本目录。"""
+    typer.secho(_LEGACY_NOTICE, err=True, fg=typer.colors.YELLOW)
     app = _create_app(_root_path(root))
     try:
         target = app.run_scaffold(plan, out_dir=out_dir, name=name)

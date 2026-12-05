@@ -22,9 +22,10 @@ class Linker:
                 """
                 UPDATE "references"
                 SET target_id = (
-                    SELECT id 
-                    FROM symbols 
-                    WHERE symbols.canonical_fqn = "references".target_fqn 
+                    SELECT id
+                    FROM symbols
+                    WHERE symbols.canonical_fqn = "references".target_fqn
+                    ORDER BY id
                     LIMIT 1
                 )
                 WHERE target_id IS NULL
@@ -32,6 +33,16 @@ class Linker:
             )
             if cursor.rowcount > 0:
                 log.debug(f"Linked {cursor.rowcount} references.")
+
+            # References linked to an indexed symbol are internal by
+            # construction. Remaining states are classified at map export time.
+            conn.execute(
+                """
+                UPDATE "references"
+                SET resolution = 'internal'
+                WHERE target_id IS NOT NULL
+                """
+            )
 
             # 2. Link Aliases
             # Strategy: Match symbols.alias_target_fqn -> symbols.canonical_fqn
@@ -41,9 +52,10 @@ class Linker:
                 """
                 UPDATE symbols
                 SET alias_target_id = (
-                    SELECT id 
-                    FROM symbols AS s2 
-                    WHERE s2.canonical_fqn = symbols.alias_target_fqn 
+                    SELECT id
+                    FROM symbols AS s2
+                    WHERE s2.canonical_fqn = symbols.alias_target_fqn
+                    ORDER BY s2.id
                     LIMIT 1
                 )
                 WHERE kind = 'alias' 
@@ -53,3 +65,22 @@ class Linker:
             )
             if cursor.rowcount > 0:
                 log.debug(f"Linked {cursor.rowcount} aliases.")
+
+            # 3. Link scope bindings to definitions.
+            log.debug("Linking scope bindings...")
+            cursor = conn.execute(
+                """
+                UPDATE scope_bindings
+                SET target_id = (
+                    SELECT id
+                    FROM symbols
+                    WHERE symbols.canonical_fqn = scope_bindings.target_fqn
+                    ORDER BY symbols.id
+                    LIMIT 1
+                )
+                WHERE target_id IS NULL
+                  AND target_fqn IS NOT NULL
+                """
+            )
+            if cursor.rowcount > 0:
+                log.debug(f"Linked {cursor.rowcount} scope bindings.")

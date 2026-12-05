@@ -1,21 +1,20 @@
-from typing import Protocol, List, Tuple
+from typing import Protocol
 from pathlib import Path
-from stitcher.spec.index import SymbolRecord, ReferenceRecord
+from stitcher.spec.index import ParseResult
 
 
 class LanguageAdapter(Protocol):
     """Protocol for language-specific parsers."""
-    def parse(
-        self, file_path: Path, content: str
-    ) -> Tuple[List[SymbolRecord], List[ReferenceRecord]]:
+
+    def parse(self, file_path: Path, content: str) -> ParseResult:
         """
-        Parse file content into Symbols and References.
+        Parse file content into symbols, references, scopes and bindings.
 
         Args:
             file_path: Absolute path to the file (for error reporting).
             content: The text content of the file.
 
         Returns:
-            A tuple of (symbols, references).
+            A :class:`ParseResult` carrying every fact the map needs.
         """
         ...

@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Tuple
+from typing import Optional, Tuple
 
 
 class ReferenceType(Enum):
@@ -9,6 +9,16 @@ class ReferenceType(Enum):
 
     SYMBOL = "symbol"
     IMPORT_PATH = "import_path"
+
+
+class EdgeKind(str, Enum):
+    """Kinds of edges exposed by the semantic map."""
+
+    REFERENCES = "references"
+    IMPORTS = "imports"
+    CALLS = "calls"
+    INHERITS = "inherits"
+    TYPE_REF = "type_ref"
 
 
 @dataclass
@@ -22,6 +32,13 @@ class UsageLocation:
     end_col_offset: int
     ref_type: ReferenceType
     target_node_fqn: str
+    module_specifier: Optional[str] = None
+    imported_name: Optional[str] = None
+    local_name: Optional[str] = None
+    is_type_only: bool = False
+    is_relative: bool = False
+    edge_kind: Optional[str] = None
+    scope_id: Optional[str] = None
 
     @property
     def range_tuple(self) -> Tuple[int, int]:

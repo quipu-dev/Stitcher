@@ -14,7 +14,14 @@ from .protocols import (
     URIGeneratorProtocol,
 )
 from .storage import IndexStoreProtocol
-from .usage import ReferenceType, UsageLocation
+from .usage import EdgeKind, ReferenceType, UsageLocation
+from .index import (
+    ParseResult,
+    ReferenceRecord,
+    ScopeBindingRecord,
+    ScopeRecord,
+    SymbolRecord,
+)
 from .plan import (
     PLAN_SCHEMA_VERSION,
     TOOL_VERSION,
@@ -34,8 +41,14 @@ __all__ = [
     "LanguageParserProtocol",
     "URIGeneratorProtocol",
     "IndexStoreProtocol",
+    "EdgeKind",
     "ReferenceType",
     "UsageLocation",
+    "ParseResult",
+    "ReferenceRecord",
+    "ScopeBindingRecord",
+    "ScopeRecord",
+    "SymbolRecord",
     "Argument",
     "ArgumentKind",
     "Attribute",

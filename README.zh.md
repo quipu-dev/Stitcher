@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-**缝合动态代码与静态分析之间的鸿沟。**
+**为 AI 重构而生的、确定性的 Python 代码库地图引擎。**
 
 [English](./README.md) | [中文](./README.zh.md)
 
@@ -10,22 +10,25 @@
 
 ## 什么是 Stitcher?
 
-Stitcher 为 Python 工作区建立符号/引用索引，输出工作区状态报告，并把重构操作解析成可审查的计划；计划由生成的、零 Stitcher 依赖的脚本执行。
+Stitcher 为 Python 工作区建立索引，并导出版本化、自包含的地图：文件、符号、词法作用域、引用、解析状态与通用边。它回答“代码里有什么、谁引用了谁、在哪个位置”，不决定“怎么改”。
 
-它现在是代码智能工具，不再承担文档流水线：
+目标工作流：
 
--   **索引：** 扫描工作区，把符号、引用、别名与文件哈希写入可丢弃的 SQLite 索引。
--   **状态：** 把索引转换成 JSON 或 Markdown 报告，包含指标、发现与依赖环。
--   **重构：** 解析跨包重命名与文件移动，生成 `plan.json` 和可独立执行的脚本。
+```text
+Stitcher：索引 -> stitcher.map.v1
+AI：读地图 -> 计算爆炸范围 -> 写 apply.py -> 测试 -> 修正
+```
 
 ## 核心功能
 
--   **🔎 语义索引：** Python 工作区的符号、引用、别名与跨包解析。
--   **📊 状态报告：** 机器可读的 JSON 与人类可读的 Markdown。
--   **🧭 可审查重构：** `plan.json` 冻结操作、编辑站点与内容哈希。
--   **📦 零 Stitcher 依赖：** 生成脚本只依赖 `libcst`；默认 dry-run，执行前校验哈希。
--   **🏗️ Monorepo 支持：** uv workspace、多包、相对/绝对导入。
--   **🧹 可丢弃索引：** schema 变化时安全重建 `.stitcher/index`。
+-   **地图导出：** `stitcher map export` 输出 `manifest.json`、可查询的 `index.sqlite` 与确定的 JSONL 表。
+-   **resolution-complete：** 每条引用都带 `internal` / `external` / `unresolved` / `asset` / `internal-not-loaded`。
+-   **edit-complete：** 精确 range（行从 1 开始、列从 0 开始、end 排他）、内容哈希，以及导入元数据（`module_specifier`、`imported_name`、`local_name`、`is_relative`、`is_type_only`）。
+-   **作用域与绑定：** 区分模块级符号与同名局部变量。
+-   **通用边：** `contains`、`exports`、`imports`、`references`、`aliases`、`inherits`、`calls`、`type_ref`。
+-   **确定性：** 两次导出除 `generated_at` 外完全一致。
+-   **可移植：** 全部使用 workspace 相对 POSIX 路径；不写主机路径、用户名或主机名。
+-   **可丢弃索引：** schema 变化时安全重建 `.stitcher/index`。
 
 ## 安装
 
@@ -37,57 +40,100 @@ source .venv/bin/activate
 uv sync --extra dev
 ```
 
-## 使用方法 (CLI 命令)
+## 使用方法
 
 所有命令都在工作区根目录（`pyproject.toml` 所在位置）运行。
 
--   `stitcher index build`
-    构建或增量更新 `.stitcher/index/` 下的语义索引。
+### 构建索引
 
--   `stitcher status [--format md|json] [--out FILE]`
-    分析工作区并输出状态报告。Python 工作区使用本地索引；TypeScript 工作区通过 `stitcher-ts` 与 `ts-morph` 分析。
+```bash
+stitcher index build
+```
 
-    TypeScript 需要 Node.js 20+ 与 `ts-morph`。在目标仓库安装一次：
+构建或增量更新 `.stitcher/index/`。
 
-    ```bash
-    pnpm add -D ts-morph
-    ```
+### 导出地图
 
-    之后在 TypeScript 仓库根目录直接运行 `stitcher status` 即可，无需额外参数。只有自动发现失败时才需要 `--lang ts`、`--tsconfig <file>` 或 `--ts-morph-from <package.json>`。
+```bash
+stitcher map export
+```
 
--   `stitcher refactor apply <migration.py> [--dry-run] [--yes]`
-    从 Python 迁移脚本执行重构。
+输出：
 
--   `stitcher plan rename <old> <new> [--out plan.json]`
-    把符号重命名解析成可审查计划，不写源文件。
+```text
+.stitcher/map/
+  manifest.json
+  index.sqlite
+  exports/
+    files.jsonl
+    symbols.jsonl
+    references.jsonl
+    scopes.jsonl
+    edges.jsonl
+```
 
--   `stitcher plan move <src> <dst> [--out plan.json]`
-    把文件移动及受影响的导入解析成计划。
+选项：`--format both|sqlite|jsonl`、`--out DIR`、`--root DIR`。
 
--   `stitcher scaffold <plan.json> [--out-dir DIR] [--name NAME]`
-    生成 `scripts/refactor/<timestamp>_<name>/`，包含 `README.md`、`plan.json`、`core.py` 与 `apply.py`。生成的脚本不 import Stitcher；默认 dry-run，执行前校验内容哈希，只有加 `--apply` 才写文件。运行时需要 `libcst`。
+### 查询地图
 
-报告是生成物：它们只描述某一个 commit，并会随代码变化而过期。报告不进入版本库；`reports/` 已被 gitignore。
+```bash
+sqlite3 .stitcher/map/index.sqlite
+```
+
+```sql
+SELECT source_file_id, start_line, start_col, local_name
+FROM "references"
+WHERE target_id = 'py://src/pkg/mod.py#OldHelper'
+  AND resolution = 'internal';
+```
+
+也可以用任意语言流式读取 `exports/*.jsonl`。地图不依赖 `libcst`，也不依赖 Stitcher。
+
+### 状态报告
+
+```bash
+stitcher status --format md|json --out report.md
+```
+
+Python 工作区使用本地索引；TypeScript 工作区通过 `stitcher-ts` 与 `ts-morph` 分析。TypeScript 需要 Node.js 20+ 与 `ts-morph`：
+
+```bash
+pnpm add -D ts-morph
+```
+
+之后在 TypeScript 仓库根目录直接运行 `stitcher status` 即可。只有自动发现失败时才需要 `--lang ts`、`--tsconfig <file>` 或 `--ts-morph-from <package.json>`。
+
+## 地图契约
+
+`stitcher.map.v1` 包含：
+
+-   `files`：路径、模块 FQN、包名、内容哈希、字节数、行数、测试标记；
+-   `symbols`：稳定 SURI、kind、canonical FQN、精确 range、作用域、导出与别名信息；
+-   `scopes`：module / class / function 作用域及名字绑定；
+-   `references`：range、导入元数据与五种解析状态；
+-   `edges`：带相同 range 与解析状态的通用图边。
+
+未解析与外部目标都会显式标记，不会被静默丢弃。动态导入、`getattr` 与运行时生成代码记录在 `manifest.unsupported`。
+
+## Legacy 命令
+
+`stitcher plan`、`stitcher scaffold` 与 `stitcher refactor apply` 仍作为兼容路径存在，但不再新增功能，也不是主工作流。请使用 `stitcher map export` 加自写的重构脚本。
 
 ## 配置
 
 Stitcher 通过 `pyproject.toml` 中的 `[tool.stitcher]` 配置。
-
-**最小示例：**
 
 ```toml
 [tool.stitcher]
 scan_paths = ["src"]
 ```
 
-**配置项：**
-
 -   `scan_paths`：要扫描的目录或文件。
 -   `peripheral_paths`：额外纳入索引、但不作为可导入包处理的文件或目录。
 
 当 `scan_paths` 为空时，Stitcher 从工作区自动发现包。
 
-Python 重构指南：[docs/python-refactoring.md](docs/python-refactoring.md)
+地图与 AI 重构指南：[docs/python-refactoring.md](docs/python-refactoring.md)
 架构决策记录：[docs/adr](docs/adr/README.md)
 
 ## 许可证

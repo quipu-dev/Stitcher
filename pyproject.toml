@@ -1,7 +1,7 @@
 [project]
 name = "stitcher-monorepo"
 version = "0.3.0"
-description = "Code index, status reports, and reviewable refactors for Python workspaces."
+description = "Code index, map export, and status reports for Python workspaces."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",

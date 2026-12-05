@@ -1,6 +1,13 @@
 from typing import Protocol, List, Optional, Tuple
 
-from .index import FileRecord, SymbolRecord, ReferenceRecord, DependencyEdge
+from .index import (
+    FileRecord,
+    SymbolRecord,
+    ReferenceRecord,
+    ScopeRecord,
+    ScopeBindingRecord,
+    DependencyEdge,
+)
 
 
 class IndexStoreProtocol(Protocol):
@@ -9,6 +16,7 @@ class IndexStoreProtocol(Protocol):
     Application-layer services depend on this protocol, not a concrete
     database implementation.
     """
+
     # --- Read Operations ---
     def get_symbols_by_file_path(self, file_path: str) -> List[SymbolRecord]:
         """Retrieve all symbols defined in a specific file."""
@@ -46,8 +54,11 @@ class IndexStoreProtocol(Protocol):
         file_id: int,
         symbols: List[SymbolRecord],
         references: List[ReferenceRecord],
+        scopes: Optional[List[ScopeRecord]] = None,
+        bindings: Optional[List[ScopeBindingRecord]] = None,
     ) -> None: ...
 
     def delete_file(self, file_id: int) -> None: ...
 
     def resolve_missing_links(self) -> None: ...
+

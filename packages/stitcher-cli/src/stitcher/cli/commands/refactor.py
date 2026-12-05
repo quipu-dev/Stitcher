@@ -26,7 +26,12 @@ def refactor_command(
         help=ui.text("cli.option.refactor_yes.help"),
     ),
 ):
-    """Apply automated refactorings from a migration script."""
+    """[legacy] Apply automated refactorings from a migration script."""
+    typer.secho(
+        "[legacy] refactor apply 是兼容路径；新工作流请使用 stitcher map export。",
+        err=True,
+        fg=typer.colors.YELLOW,
+    )
     try:
         app_instance = make_app()
     except WorkspaceNotFoundError as e:

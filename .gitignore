@@ -2,6 +2,9 @@
 .tmp
 tmp
 
+# Stitcher generated index and map
+.stitcher/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

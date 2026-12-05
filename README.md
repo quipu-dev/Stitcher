@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-**Stitching the gap between dynamic code and static analysis.**
+**A deterministic codebase map for Python, built for AI-driven refactoring.**
 
 [English](./README.md) | [中文](./README.zh.md)
 
@@ -10,32 +10,35 @@
 
 ## What is Stitcher?
 
-Stitcher builds a symbol/reference index for a Python workspace, reports the
-state of that workspace, and resolves refactoring operations into a reviewable
-plan that can be executed by a generated, dependency-free script.
+Stitcher indexes a Python workspace and exports a versioned, self-contained
+map: files, symbols, lexical scopes, references, resolution states and generic
+edges. It answers *what is here, who references whom, and where*. It does not
+decide *how* to refactor.
 
-It is a code-intelligence tool, not a documentation pipeline:
+The intended workflow is:
 
--   **Index:** scan a workspace and persist symbols, references, aliases, and
-    file hashes in a disposable SQLite index.
--   **Status:** turn the index into a JSON or Markdown report with metrics,
-    findings, and dependency cycles.
--   **Refactor:** resolve renames and file moves across packages, then emit a
-    plan plus an independent script that a human or an AI can review and run.
+```text
+Stitcher: index -> stitcher.map.v1
+AI:       read map -> compute blast radius -> write apply.py -> test -> fix
+```
 
 ## Key Features
 
--   **🔎 Semantic index:** symbols, references, aliases, and cross-package
-    resolution for Python workspaces.
--   **📊 Status reports:** machine-readable JSON and human-readable Markdown with
-    stable findings.
--   **🧭 Reviewable refactors:** `plan.json` freezes operations, edit sites, and
-    content hashes.
--   **📦 Zero Stitcher dependency:** generated scripts only need `libcst`; they
-    verify hashes and default to dry-run.
--   **🏗️ Monorepo aware:** uv workspaces, multiple packages, relative and
-    absolute imports.
--   **🧹 Disposable index:** schema changes rebuild `.stitcher/index` safely.
+- **Map export:** `stitcher map export` writes `manifest.json`, a queryable
+  `index.sqlite`, and deterministic JSONL tables.
+- **Resolution-complete:** every reference carries `internal` / `external` /
+  `unresolved` / `asset` / `internal-not-loaded`.
+- **Edit-complete:** precise ranges (1-based lines, 0-based columns, exclusive
+  end), content hashes, and import metadata (`module_specifier`,
+  `imported_name`, `local_name`, `is_relative`, `is_type_only`).
+- **Scopes and bindings:** distinguish a module-level symbol from a same-named
+  local variable.
+- **Generic edges:** `contains`, `exports`, `imports`, `references`, `aliases`,
+  `inherits`, `calls`, `type_ref`.
+- **Deterministic:** two exports differ only in `generated_at`.
+- **Portable:** workspace-relative POSIX paths; no host paths, usernames or
+  hostnames.
+- **Disposable index:** schema changes rebuild `.stitcher/index` safely.
 
 ## Installation
 
@@ -47,66 +50,110 @@ source .venv/bin/activate
 uv sync --extra dev
 ```
 
-## Usage (CLI Commands)
+## Usage
 
 All commands run from the workspace root (where `pyproject.toml` is located).
 
--   `stitcher index build`
-    Builds or incrementally updates the semantic index under `.stitcher/index/`.
+### Build the index
 
--   `stitcher status [--format md|json] [--out FILE]`
-    Analyzes the workspace and writes a status report. Python workspaces use
-    the local index; TypeScript workspaces use `stitcher-ts` and `ts-morph`.
+```bash
+stitcher index build
+```
 
-    For TypeScript, Node.js 20+ and `ts-morph` are required. Add `ts-morph` to
-    the target repository once:
+Writes or incrementally updates `.stitcher/index/`.
 
-    ```bash
-    pnpm add -D ts-morph
-    ```
+### Export the map
 
-    Then `cd <ts-repo> && stitcher status` works without extra flags. Use
-    `--lang ts`, `--tsconfig <file>`, or `--ts-morph-from <package.json>` only
-    when auto-detection is not enough.
+```bash
+stitcher map export
+```
 
--   `stitcher refactor apply <migration.py> [--dry-run] [--yes]`
-    Applies refactorings from a Python migration script.
+Writes:
 
--   `stitcher plan rename <old> <new> [--out plan.json]`
-    Resolves a symbol rename into a reviewable plan without writing source files.
+```text
+.stitcher/map/
+  manifest.json
+  index.sqlite
+  exports/
+    files.jsonl
+    symbols.jsonl
+    references.jsonl
+    scopes.jsonl
+    edges.jsonl
+```
 
--   `stitcher plan move <src> <dst> [--out plan.json]`
-    Resolves a file move and all affected imports into a plan.
+Options: `--format both|sqlite|jsonl`, `--out DIR`, `--root DIR`.
 
--   `stitcher scaffold <plan.json> [--out-dir DIR] [--name NAME]`
-    Emits `scripts/refactor/<timestamp>_<name>/` with `README.md`, `plan.json`,
-    `core.py`, and `apply.py`. The generated script does not import Stitcher;
-    it defaults to dry-run, verifies content hashes, and writes only with
-    `--apply`. It requires `libcst`.
+### Query the map
 
-Reports are generated artifacts: they describe one commit and become stale.
-They are not committed; `reports/` is gitignored.
+```bash
+sqlite3 .stitcher/map/index.sqlite
+```
+
+```sql
+SELECT source_file_id, start_line, start_col, local_name
+FROM "references"
+WHERE target_id = 'py://src/pkg/mod.py#OldHelper'
+  AND resolution = 'internal';
+```
+
+Or stream `exports/*.jsonl` with any language. The map does not depend on
+`libcst` or on Stitcher.
+
+### Status report
+
+```bash
+stitcher status --format md|json --out report.md
+```
+
+Python workspaces use the local index; TypeScript workspaces use `stitcher-ts`
+and `ts-morph`. For TypeScript, Node.js 20+ and `ts-morph` are required:
+
+```bash
+pnpm add -D ts-morph
+```
+
+Then `cd <ts-repo> && stitcher status` works without extra flags. Use
+`--lang ts`, `--tsconfig <file>`, or `--ts-morph-from <package.json>` only when
+auto-detection is not enough.
+
+## Map contract
+
+`stitcher.map.v1` contains:
+
+- `files`: path, module FQN, package, content hash, bytes, lines, test flag;
+- `symbols`: stable SURI, kind, canonical FQN, precise range, scope, export and
+  alias metadata;
+- `scopes`: module / class / function scopes plus name bindings;
+- `references`: ranges, import metadata and one of the five resolution states;
+- `edges`: generic graph edges with the same range and resolution metadata.
+
+Unresolved and external targets are explicit, never silently dropped. Dynamic
+imports, `getattr` and runtime-generated code are listed in
+`manifest.unsupported`.
+
+## Legacy commands
+
+`stitcher plan`, `stitcher scaffold` and `stitcher refactor apply` remain as
+compatibility paths. They are not the primary workflow and receive no new
+features. Use `stitcher map export` plus an AI-written script instead.
 
 ## Configuration
 
 Stitcher is configured via the `[tool.stitcher]` section in `pyproject.toml`.
-
-**Minimal example:**
 
 ```toml
 [tool.stitcher]
 scan_paths = ["src"]
 ```
 
-**Options:**
-
--   `scan_paths`: directories or files to scan.
--   `peripheral_paths`: additional files or directories to include in the index
-    without treating them as importable packages.
+- `scan_paths`: directories or files to scan.
+- `peripheral_paths`: additional files or directories to include in the index
+  without treating them as importable packages.
 
 When `scan_paths` is empty, Stitcher discovers packages from the workspace.
 
-Python refactoring guide: [docs/python-refactoring.md](docs/python-refactoring.md)
+Map and AI workflow guide: [docs/python-refactoring.md](docs/python-refactoring.md)
 Architecture decisions: [docs/adr](docs/adr/README.md)
 
 ## License

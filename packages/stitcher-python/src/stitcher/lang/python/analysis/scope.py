@@ -1,5 +1,32 @@
-from typing import Dict
+"""Lexical scope helpers for the Python adapter.
+
+The index stores a scope tree so that a consumer can tell a module-level
+``OldHelper`` from a local variable of the same name.  Scope identifiers are
+stable strings derived from the workspace-relative file path and the dotted
+path of the definition inside the module.
+"""
+
+from typing import Dict, Optional
+
 from stitcher.spec import ModuleDef
+
+
+def module_scope_id(rel_path: str) -> str:
+    return f"scope:{rel_path}:module"
+
+
+def class_scope_id(rel_path: str, logical_path: str) -> str:
+    return f"scope:{rel_path}:class:{logical_path}"
+
+
+def function_scope_id(rel_path: str, logical_path: str) -> str:
+    return f"scope:{rel_path}:function:{logical_path}"
+
+
+def scope_id_for_kind(rel_path: str, kind: str, logical_path: str) -> str:
+    if kind == "module":
+        return module_scope_id(rel_path)
+    return f"scope:{rel_path}:{kind}:{logical_path}"
 
 
 class ScopeAnalyzer:
@@ -37,3 +64,9 @@ class ScopeAnalyzer:
             # Methods are handled by visitor's scope analysis (e.g., self.method)
 
         return local_symbols
+
+
+def split_logical_path(logical_path: Optional[str]) -> list[str]:
+    if not logical_path:
+        return []
+    return logical_path.split(".")

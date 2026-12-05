@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Dict, Set, Any
 
 from stitcher.spec import IndexStoreProtocol
-from stitcher.spec.index import FileRecord
+from stitcher.spec.index import FileRecord, ParseResult
 from stitcher.spec.registry import LanguageAdapter
 
 log = logging.getLogger(__name__)
@@ -111,5 +111,17 @@ class FileIndexer:
             return
 
         # Let exceptions bubble up to be caught by the caller
-        symbols, references = adapter.parse(abs_path, text_content)
-        self.store.update_analysis(file_id, symbols, references)
+        result = adapter.parse(abs_path, text_content)
+        # Accept both ParseResult and the legacy (symbols, references) tuple.
+        if isinstance(result, ParseResult):
+            self.store.update_analysis(
+                file_id,
+                result.symbols,
+                result.references,
+                result.scopes,
+                result.bindings,
+            )
+        else:
+            symbols, references = result
+            self.store.update_analysis(file_id, symbols, references)
+

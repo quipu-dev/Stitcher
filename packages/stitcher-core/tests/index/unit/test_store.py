@@ -99,3 +99,46 @@ def test_analysis_replacement(store):
     store.update_analysis(fid, [], [])
 
     assert len(store.get_symbols_by_file(fid)) == 0
+
+
+def test_linker_tie_break_is_deterministic(store):
+    """Duplicate canonical FQNs must link to the smallest SURI, not row order."""
+    file_b, _ = store.sync_file("b.py", "hb", 1, 1)
+    file_a, _ = store.sync_file("a.py", "ha", 1, 1)
+    source, _ = store.sync_file("consumer.py", "hc", 1, 1)
+
+    def module_symbol(suri: str, file_id: int) -> SymbolRecord:
+        return SymbolRecord(
+            id=suri,
+            name="pkg",
+            kind="module",
+            lineno=0,
+            col_offset=0,
+            end_lineno=0,
+            end_col_offset=0,
+            canonical_fqn="pkg",
+            file_id=file_id,
+        )
+
+    # Insert the larger SURI first to prove ordering is by id, not row order.
+    store.update_analysis(file_b, [module_symbol("py://b.py", file_b)], [])
+    store.update_analysis(file_a, [module_symbol("py://a.py", file_a)], [])
+    store.update_analysis(
+        source,
+        [],
+        [
+            ReferenceRecord(
+                kind="import_path",
+                target_fqn="pkg",
+                lineno=1,
+                col_offset=0,
+                end_lineno=1,
+                end_col_offset=3,
+            )
+        ],
+    )
+
+    store.resolve_missing_links()
+
+    refs = store.get_references_by_file(source)
+    assert refs[0].target_id == "py://a.py"

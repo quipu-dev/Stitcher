@@ -16,6 +16,7 @@ from stitcher.index.indexer import FileIndexer
 from stitcher.lang.python import PythonAdapter
 from stitcher.workspace import Workspace
 from stitcher.lang.python import PythonURIGenerator
+from stitcher.analysis.map import MapExporter, MapManifest
 from stitcher.refactor.types import RefactorContext
 from stitcher.refactor.engine import SemanticGraph
 from stitcher.refactor.planning import PlanResolver
@@ -118,3 +119,23 @@ class StitcherApp:
     def run_index_build(self) -> bool:
         stats = self.index_runner.run_build(self.workspace)
         return stats.get("success", False)
+
+    def run_map_export(
+        self,
+        out_dir: Optional[Path] = None,
+        output_format: str = "both",
+    ) -> Tuple[Path, MapManifest]:
+        """Export the semantic index as a versioned stitcher.map.v1 map."""
+        self.ensure_index_fresh()
+        target = out_dir if out_dir is not None else self.root_path / ".stitcher" / "map"
+        target = target.expanduser()
+        if not target.is_absolute():
+            target = self.root_path / target
+        exporter = MapExporter(
+            root=self.root_path,
+            db=self.db_manager,
+            search_paths=self.workspace.get_search_paths(),
+            internal_packages=set(self.workspace.import_to_source_dirs.keys()),
+        )
+        manifest = exporter.export(target, output_format)
+        return target, manifest

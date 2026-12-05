@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "stitcher-analysis"
 version = "0.3.0"
-description = "Semantic graph and status analysis for Stitcher."
+description = "Semantic map and status analysis for Stitcher."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",

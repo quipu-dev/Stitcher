@@ -24,7 +24,8 @@ class Processor:
     file_path = root / "src/main.py"
 
     # 执行解析
-    _, references = adapter.parse(file_path, code)
+    result = adapter.parse(file_path, code)
+    references = result.references
 
     # 辅助断言函数
     def find_refs(target_fqn_fragment):
