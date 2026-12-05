@@ -22,20 +22,8 @@ from .index import (
     ScopeRecord,
     SymbolRecord,
 )
-from .plan import (
-    PLAN_SCHEMA_VERSION,
-    TOOL_VERSION,
-    EditPlan,
-    PlanError,
-    PlanFile,
-    PlanMove,
-    PlanOperation,
-    PlanScaffold,
-    PlanSite,
-    content_hash,
-    hash_file,
-    hash_text,
-)
+from .version import TOOL_VERSION
+
 
 __all__ = [
     "LanguageParserProtocol",
@@ -56,17 +44,5 @@ __all__ = [
     "FunctionDef",
     "ModuleDef",
     "SourceLocation",
-    # Edit plan
-    "PLAN_SCHEMA_VERSION",
     "TOOL_VERSION",
-    "EditPlan",
-    "PlanError",
-    "PlanFile",
-    "PlanMove",
-    "PlanOperation",
-    "PlanScaffold",
-    "PlanSite",
-    "content_hash",
-    "hash_file",
-    "hash_text",
 ]

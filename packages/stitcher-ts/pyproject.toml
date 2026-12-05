@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stitcher-ts"
-version = "0.3.0"
+version = "0.4.0"
 description = "TypeScript status projection for Stitcher."
 requires-python = ">=3.10"
 dependencies = [

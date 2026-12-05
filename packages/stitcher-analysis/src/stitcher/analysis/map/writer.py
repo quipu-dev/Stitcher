@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
-from stitcher.spec.plan import TOOL_VERSION
+from stitcher.spec.version import TOOL_VERSION
 
 from .models import (
     EXPORT_NAMES,

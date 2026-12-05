@@ -63,8 +63,8 @@ class Workspace:
                 self.peripheral_source_dirs.add(p_path)
 
         # An empty configuration means "discover the workspace" rather than
-        # "there are no packages": refactor/plan commands must work on
-        # projects that only declare a uv workspace.
+        # "there are no packages": index and map export must work on projects
+        # that only declare a uv workspace.
         if not self.config.scan_paths and not self.config.peripheral_paths:
             self._discover_packages()
 

@@ -650,10 +650,9 @@ wheels = [
 
 [[package]]
 name = "stitcher-analysis"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "packages/stitcher-analysis" }
 dependencies = [
-    { name = "griffe" },
     { name = "networkx", version = "3.4.2", source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }, marker = "python_full_version < '3.11'" },
     { name = "networkx", version = "3.6.1", source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }, marker = "python_full_version >= '3.11'" },
     { name = "stitcher-core" },
@@ -661,14 +660,13 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "griffe" },
     { name = "networkx" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
 ]
 
 [[package]]
 name = "stitcher-cli"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "packages/stitcher-cli" }
 dependencies = [
     { name = "stitcher-analysis" },
@@ -691,7 +689,7 @@ requires-dist = [
 
 [[package]]
 name = "stitcher-core"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "packages/stitcher-core" }
 dependencies = [
     { name = "tomli", marker = "python_full_version < '3.11'" },
@@ -702,7 +700,7 @@ requires-dist = [{ name = "tomli", marker = "python_full_version < '3.11'", spec
 
 [[package]]
 name = "stitcher-monorepo"
-version = "0.3.0"
+version = "0.4.0"
 source = { virtual = "." }
 dependencies = [
     { name = "stitcher-analysis" },
@@ -754,12 +752,11 @@ provides-extras = ["dev"]
 
 [[package]]
 name = "stitcher-python"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "packages/stitcher-python" }
 dependencies = [
     { name = "griffe" },
     { name = "libcst" },
-    { name = "stitcher-analysis" },
     { name = "stitcher-core" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
 ]
@@ -768,35 +765,28 @@ dependencies = [
 requires-dist = [
     { name = "griffe", specifier = ">=0.36.0" },
     { name = "libcst", specifier = ">=1.1.0" },
-    { name = "stitcher-analysis", editable = "packages/stitcher-analysis" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0.1" },
 ]
 
 [[package]]
 name = "stitcher-test-utils"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "packages/stitcher-test-utils" }
 dependencies = [
-    { name = "stitcher-analysis" },
-    { name = "stitcher-cli" },
     { name = "stitcher-core" },
-    { name = "stitcher-python" },
     { name = "tomli-w" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "stitcher-analysis", editable = "packages/stitcher-analysis" },
-    { name = "stitcher-cli", editable = "packages/stitcher-cli" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
-    { name = "stitcher-python", editable = "packages/stitcher-python" },
     { name = "tomli-w" },
 ]
 
 [[package]]
 name = "stitcher-ts"
-version = "0.3.0"
+version = "0.4.0"
 source = { editable = "packages/stitcher-ts" }
 dependencies = [
     { name = "stitcher-analysis" },

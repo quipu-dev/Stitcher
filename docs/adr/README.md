@@ -16,3 +16,4 @@
 | [ADR-010](ADR-010-map-only-ai-refactoring.md) | Stitcher 只提供地图，重构由 AI 完成 | Accepted |
 | [ADR-011](ADR-011-typescript-map-provider.md) | TypeScript 地图提供者与组合式地图契约 | Accepted |
 | [ADR-012](ADR-012-javascript-map-support.md) | JavaScript 支持复用 TS/JS family profile | Accepted |
+| [ADR-013](ADR-013-remove-legacy-refactor-paths.md) | 删除 legacy 重构路径 | Accepted |

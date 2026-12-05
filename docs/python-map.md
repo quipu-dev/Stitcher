@@ -7,7 +7,7 @@ Stitcher：索引 -> stitcher.map.v1
 AI：读地图 -> 计算爆炸范围 -> 写 apply.py -> 测试 -> 修正
 ```
 
-> 范围：Python。TypeScript 目前只提供 `stitcher status`。
+> 范围：Python。TypeScript / JavaScript 见 [docs/typescript-map.md](typescript-map.md)。
 
 ## 1. 快速开始
 
@@ -52,7 +52,7 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
   "workspace": ".",
   "git": {"commit": "abc1234", "dirty": false},
   "generated_at": "2026-12-05T21:00:00+08:00",
-  "tool_version": "0.3.0",
+  "tool_version": "0.4.0",
   "capabilities": ["references", "scopes", "aliases", "imports", "reexports", "type_edges"],
   "unsupported": ["dynamic_imports", "getattr", "runtime_generated_code"],
   "counts": {"files": 0, "symbols": 0, "references": 0, "scopes": 0, "edges": 0},
@@ -267,17 +267,7 @@ with open(".stitcher/map/exports/references.jsonl", encoding="utf-8") as f:
 - 脚本读写前后用 `content_hash` 校验文件未被并发修改。
 - 脚本不要 import Stitcher；它只需要地图与源码。
 
-## 11. Legacy 路径
-
-以下命令仍然存在，但属于兼容路径，不再新增功能：
-
-- `stitcher plan rename|move`
-- `stitcher scaffold`
-- `stitcher refactor apply`
-
-新工作流请使用 `stitcher map export` 与自写脚本。已生成的 `scripts/refactor/...` 不受影响。
-
-## 12. 验证
+## 11. 验证
 
 ```bash
 uv run pytest --no-cov -q

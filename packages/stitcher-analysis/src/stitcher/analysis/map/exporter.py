@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set
 
 from stitcher.index.db import DatabaseManager
-from stitcher.spec.plan import TOOL_VERSION
+from stitcher.spec.version import TOOL_VERSION
 
 from ..status.snapshot import is_test_path
 from .models import (

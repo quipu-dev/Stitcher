@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stitcher-core"
-version = "0.3.0"
+version = "0.4.0"
 description = "Core workspace, index, and specification models for Stitcher."
 requires-python = ">=3.10"
 dependencies = [

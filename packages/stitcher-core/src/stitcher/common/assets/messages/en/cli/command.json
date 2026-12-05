@@ -1,10 +1,4 @@
 {
-  "refactor": {
-    "help": "[legacy] Apply automated refactorings."
-  },
-  "refactor_apply": {
-    "help": "[legacy] Apply automated refactorings from a migration script."
-  },
   "index": {
     "help": "Manage the semantic index."
   },

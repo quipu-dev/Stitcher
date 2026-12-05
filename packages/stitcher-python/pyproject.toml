@@ -4,12 +4,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stitcher-python"
-version = "0.3.0"
+version = "0.4.0"
 description = "Python language support and map indexing for Stitcher."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",
-    "stitcher-analysis",
     "libcst>=1.1.0",
     "griffe>=0.36.0",
     "tomli>=2.0.1; python_version < '3.11'",
@@ -20,4 +19,3 @@ packages = ["src/stitcher"]
 
 [tool.uv.sources]
 stitcher-core = { workspace = true }
-stitcher-analysis = { workspace = true }

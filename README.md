@@ -153,12 +153,6 @@ Unresolved and external targets are explicit, never silently dropped. Dynamic
 imports, `getattr` and runtime-generated code are listed in
 `manifest.unsupported`.
 
-## Legacy commands
-
-`stitcher plan`, `stitcher scaffold` and `stitcher refactor apply` remain as
-compatibility paths. They are not the primary workflow and receive no new
-features. Use `stitcher map export` plus an AI-written script instead.
-
 ## Configuration
 
 Stitcher is configured via the `[tool.stitcher]` section in `pyproject.toml`.
@@ -174,7 +168,7 @@ scan_paths = ["src"]
 
 When `scan_paths` is empty, Stitcher discovers packages from the workspace.
 
-Python map and AI workflow guide: [docs/python-refactoring.md](docs/python-refactoring.md)
+Python map and AI workflow guide: [docs/python-map.md](docs/python-map.md)
 TypeScript / JavaScript map guide: [docs/typescript-map.md](docs/typescript-map.md)
 Architecture decisions: [docs/adr](docs/adr/README.md)
 

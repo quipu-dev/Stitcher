@@ -102,7 +102,7 @@ stitcher map export --lang js \
   "workspace": ".",
   "git": {"commit": "abc1234", "dirty": false},
   "generated_at": "2026-12-05T21:00:00+08:00",
-  "tool_version": "0.3.0",
+  "tool_version": "0.4.0",
   "capabilities": [
     "references",
     "scopes",

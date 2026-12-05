@@ -131,10 +131,6 @@ pnpm add -D ts-morph
 
 未解析与外部目标都会显式标记，不会被静默丢弃。动态导入、`getattr` 与运行时生成代码记录在 `manifest.unsupported`。
 
-## Legacy 命令
-
-`stitcher plan`、`stitcher scaffold` 与 `stitcher refactor apply` 仍作为兼容路径存在，但不再新增功能，也不是主工作流。请使用 `stitcher map export` 加自写的重构脚本。
-
 ## 配置
 
 Stitcher 通过 `pyproject.toml` 中的 `[tool.stitcher]` 配置。
@@ -149,7 +145,7 @@ scan_paths = ["src"]
 
 当 `scan_paths` 为空时，Stitcher 从工作区自动发现包。
 
-Python 地图与 AI 重构指南：[docs/python-refactoring.md](docs/python-refactoring.md)
+Python 地图与 AI 重构指南：[docs/python-map.md](docs/python-map.md)
 TypeScript / JavaScript 地图指南：[docs/typescript-map.md](docs/typescript-map.md)
 架构决策记录：[docs/adr](docs/adr/README.md)
 

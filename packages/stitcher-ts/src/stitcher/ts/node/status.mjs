@@ -66,7 +66,7 @@ function main() {
   const meta = {
     schema: 'stitcher.ts.v1',
     language: result.language,
-    tool_version: '0.3.0',
+    tool_version: '0.4.0',
     generated_at: new Date().toISOString(),
     project: path.basename(root),
     root: path.basename(root),
