@@ -36,6 +36,7 @@ class ReferenceInfo:
     target_fqn: str | None = None
     lineno: int = 0
     edge_kind: str = "value"
+    resolution: str | None = None
 
 
 @dataclass
@@ -52,6 +53,8 @@ class StatusSnapshot:
     all_reference_count: int = 0
     test_file_count: int = 0
     test_reference_count: int = 0
+    asset_reference_count: int = 0
+    external_reference_count: int = 0
 
     def __post_init__(self) -> None:
         if not self.all_file_count:
@@ -100,7 +103,7 @@ class StatusReport:
     metrics: dict[str, Any]
     git_commit: str | None = None
     git_dirty: bool | None = None
-    tool_version: str = "0.2.0"
+    tool_version: str = "0.3.0"
 
     def to_dict(self) -> dict[str, Any]:
         return {

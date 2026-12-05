@@ -1,12 +1,13 @@
 [project]
 name = "stitcher-monorepo"
-version = "0.2.0"
+version = "0.3.0"
 description = "Code index, status reports, and reviewable refactors for Python workspaces."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
+    "stitcher-ts",
     "stitcher-cli",
     "stitcher-test-utils",
 ]
@@ -22,6 +23,7 @@ dev = [
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
+    "stitcher-ts",
     "stitcher-cli",
     "stitcher-test-utils",
 ]
@@ -41,6 +43,7 @@ stitcher = "stitcher.cli.main:app"
 stitcher-core = { workspace = true }
 stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
+stitcher-ts = { workspace = true }
 stitcher-cli = { workspace = true }
 stitcher-test-utils = { workspace = true }
 
@@ -52,6 +55,7 @@ pythonpath = [
     "packages/stitcher-core/src",
     "packages/stitcher-python/src",
     "packages/stitcher-analysis/src",
+    "packages/stitcher-ts/src",
     "packages/stitcher-cli/src",
     "packages/stitcher-test-utils/src",
 ]
@@ -62,6 +66,7 @@ extraPaths = [
     "packages/stitcher-core/src",
     "packages/stitcher-python/src",
     "packages/stitcher-analysis/src",
+    "packages/stitcher-ts/src",
     "packages/stitcher-cli/src",
     "packages/stitcher-test-utils/src",
 ]

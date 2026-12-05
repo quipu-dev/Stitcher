@@ -69,7 +69,7 @@ def _tool_version() -> str:
     try:
         return version("stitcher-cli")
     except PackageNotFoundError:
-        return "0.2.0"
+        return "0.3.0"
 
 
 def _severity_rank(severity: str) -> int:
@@ -127,8 +127,31 @@ def analyze(snapshot: StatusSnapshot) -> StatusReport:
             fan_in_files[ref.target_file] += 1
         fan_out_files[ref.source_file] += 1
 
-    resolved = sum(1 for ref in snapshot.references if ref.target_id)
-    resolution_rate = resolved / len(snapshot.references) if snapshot.references else 0.0
+    internal_references = [
+        ref
+        for ref in snapshot.references
+        if ref.resolution in (None, "internal", "internal-not-loaded")
+    ]
+    resolved = sum(1 for ref in internal_references if ref.target_id)
+    resolution_rate = (
+        resolved / len(internal_references) if internal_references else 0.0
+    )
+    asset_references = sum(
+        1 for ref in snapshot.references if ref.resolution == "asset"
+    )
+    external_references = sum(
+        1 for ref in snapshot.references if ref.resolution == "external"
+    )
+    module_references = [
+        ref
+        for ref in snapshot.references
+        if ref.kind in {"import", "import_path", "export"}
+        and ref.resolution not in {"asset", "external"}
+    ]
+    module_resolved = sum(1 for ref in module_references if ref.target_id)
+    module_resolution_rate = (
+        module_resolved / len(module_references) if module_references else 0.0
+    )
     test_ratio = (
         snapshot.test_reference_count / snapshot.all_reference_count
         if snapshot.all_reference_count
@@ -403,6 +426,10 @@ def analyze(snapshot: StatusSnapshot) -> StatusReport:
         "all_references": snapshot.all_reference_count,
         "resolved_references": resolved,
         "resolution_rate": round(resolution_rate, 4),
+        "module_resolved_references": module_resolved,
+        "module_resolution_rate": round(module_resolution_rate, 4),
+        "asset_references": asset_references,
+        "external_references": external_references,
         "test_files": snapshot.test_file_count,
         "test_reference_ratio": round(test_ratio, 4),
         "cycles_all": len(cycles_all),

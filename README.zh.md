@@ -45,7 +45,15 @@ uv sync --extra dev
     构建或增量更新 `.stitcher/index/` 下的语义索引。
 
 -   `stitcher status [--format md|json] [--out FILE]`
-    分析工作区并输出状态报告。
+    分析工作区并输出状态报告。Python 工作区使用本地索引；TypeScript 工作区通过 `stitcher-ts` 与 `ts-morph` 分析。
+
+    TypeScript 需要 Node.js 20+ 与 `ts-morph`。在目标仓库安装一次：
+
+    ```bash
+    pnpm add -D ts-morph
+    ```
+
+    之后在 TypeScript 仓库根目录直接运行 `stitcher status` 即可，无需额外参数。只有自动发现失败时才需要 `--lang ts`、`--tsconfig <file>` 或 `--ts-morph-from <package.json>`。
 
 -   `stitcher refactor apply <migration.py> [--dry-run] [--yes]`
     从 Python 迁移脚本执行重构。

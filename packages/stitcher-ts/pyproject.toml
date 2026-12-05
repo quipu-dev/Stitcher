@@ -1,0 +1,22 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stitcher-ts"
+version = "0.3.0"
+description = "TypeScript status projection for Stitcher."
+requires-python = ">=3.10"
+dependencies = [
+    "stitcher-core",
+    "stitcher-analysis",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stitcher"]
+include = ["/src/stitcher/ts/node"]
+exclude = ["/src/stitcher/ts/node/test"]
+
+[tool.uv.sources]
+stitcher-core = { workspace = true }
+stitcher-analysis = { workspace = true }

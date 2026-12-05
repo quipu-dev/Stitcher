@@ -55,7 +55,19 @@ All commands run from the workspace root (where `pyproject.toml` is located).
     Builds or incrementally updates the semantic index under `.stitcher/index/`.
 
 -   `stitcher status [--format md|json] [--out FILE]`
-    Analyzes the workspace and writes a status report.
+    Analyzes the workspace and writes a status report. Python workspaces use
+    the local index; TypeScript workspaces use `stitcher-ts` and `ts-morph`.
+
+    For TypeScript, Node.js 20+ and `ts-morph` are required. Add `ts-morph` to
+    the target repository once:
+
+    ```bash
+    pnpm add -D ts-morph
+    ```
+
+    Then `cd <ts-repo> && stitcher status` works without extra flags. Use
+    `--lang ts`, `--tsconfig <file>`, or `--ts-morph-from <package.json>` only
+    when auto-detection is not enough.
 
 -   `stitcher refactor apply <migration.py> [--dry-run] [--yes]`
     Applies refactorings from a Python migration script.

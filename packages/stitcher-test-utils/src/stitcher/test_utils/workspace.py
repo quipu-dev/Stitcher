@@ -53,7 +53,7 @@ class WorkspaceFactory:
     def with_pyproject(self, path_prefix: str) -> "WorkspaceFactory":
         """Creates a minimal pyproject.toml in a subdirectory."""
         pkg_name = Path(path_prefix).name
-        pyproject_content = {"project": {"name": pkg_name, "version": "0.2.0"}}
+        pyproject_content = {"project": {"name": pkg_name, "version": "0.3.0"}}
         self._files_to_create.append(
             {
                 "path": str(Path(path_prefix) / "pyproject.toml"),
