@@ -106,6 +106,7 @@ scan_paths = ["src"]
 
 When `scan_paths` is empty, Stitcher discovers packages from the workspace.
 
+Python refactoring guide: [docs/python-refactoring.md](docs/python-refactoring.md)
 Architecture decisions: [docs/adr](docs/adr/README.md)
 
 ## License

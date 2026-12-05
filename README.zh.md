@@ -87,6 +87,7 @@ scan_paths = ["src"]
 
 当 `scan_paths` 为空时，Stitcher 从工作区自动发现包。
 
+Python 重构指南：[docs/python-refactoring.md](docs/python-refactoring.md)
 架构决策记录：[docs/adr](docs/adr/README.md)
 
 ## 许可证
