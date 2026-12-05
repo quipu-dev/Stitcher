@@ -4,16 +4,11 @@ version = "0.1.0"
 description = "Stitching the gap between dynamic code and static analysis."
 requires-python = ">=3.10"
 dependencies = [
-    "stitcher-cli",
-    "stitcher-application",
-    "stitcher-stubgen",
-    "stitcher-test-utils",
-    "stitcher-refactor",
-    "stitcher-index",
-    "stitcher-workspace",
-    "stitcher-lang-python",
-    "stitcher-lang-sidecar",
+    "stitcher-core",
+    "stitcher-python",
     "stitcher-analysis",
+    "stitcher-cli",
+    "stitcher-test-utils",
 ]
 
 [project.optional-dependencies]
@@ -24,16 +19,11 @@ dev = [
     "pytest-mock",
     "ruff",
     "mypy",
-    "stitcher-cli",
-    "stitcher-application",
-    "stitcher-stubgen",
-    "stitcher-test-utils",
-    "stitcher-refactor",
-    "stitcher-index",
-    "stitcher-workspace",
-    "stitcher-lang-python",
-    "stitcher-lang-sidecar",
+    "stitcher-core",
+    "stitcher-python",
     "stitcher-analysis",
+    "stitcher-cli",
+    "stitcher-test-utils",
 ]
 
 [tool.setuptools.packages.find]
@@ -48,51 +38,32 @@ members = [
 stitcher = "stitcher.cli.main:app"
 
 [tool.uv.sources]
-stitcher-spec = { workspace = true }
-stitcher-common = { workspace = true }
-stitcher-application = { workspace = true }
-stitcher-cli = { workspace = true }
-stitcher-stubgen = { workspace = true }
-stitcher-test-utils = { workspace = true }
-stitcher-refactor = { workspace = true }
-stitcher-index = { workspace = true }
-stitcher-workspace = { workspace = true }
-stitcher-lang-python = { workspace = true }
-stitcher-lang-sidecar = { workspace = true }
+stitcher-core = { workspace = true }
+stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
+stitcher-cli = { workspace = true }
+stitcher-test-utils = { workspace = true }
 
 [tool.pytest.ini_options]
 addopts = "-ra --cov=stitcher --cov-report=term-missing"
 testpaths = ["tests", "packages"]
 norecursedirs = ["tests/fixtures"]
 pythonpath = [
-    "packages/stitcher-application/src",
-    "packages/stitcher-cli/src",
-    "packages/stitcher-common/src",
-    "packages/stitcher-index/src",
-    "packages/stitcher-refactor/src",
-    "packages/stitcher-spec/src",
-    "packages/stitcher-workspace/src",
-    "packages/stitcher-stubgen/src",
-    "packages/stitcher-test-utils/src",
-    "packages/stitcher-lang-python/src",
+    "packages/stitcher-core/src",
+    "packages/stitcher-python/src",
     "packages/stitcher-analysis/src",
+    "packages/stitcher-cli/src",
+    "packages/stitcher-test-utils/src",
 ]
 
 [tool.pyright]
 include = ["packages", "tests"]
 extraPaths = [
-    "packages/stitcher-spec/src",
-    "packages/stitcher-common/src",
-    "packages/stitcher-application/src",
+    "packages/stitcher-core/src",
+    "packages/stitcher-python/src",
+    "packages/stitcher-analysis/src",
     "packages/stitcher-cli/src",
     "packages/stitcher-test-utils/src",
-    "packages/stitcher-refactor/src",
-    "packages/stitcher-stubgen/src",
-    "packages/stitcher-index/src",
-    "packages/stitcher-workspace/src",
-    "packages/stitcher-lang-python/src",
-    "packages/stitcher-analysis/src",
 ]
 
 [tool.ruff]

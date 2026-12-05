@@ -10,21 +10,17 @@ requires-python = ">=3.10"
 dependencies = [
     "PyYAML",
     "tomli-w",
-    "stitcher-application",
-    "stitcher-lang-python",
-    "stitcher-index",
-    "stitcher-workspace",
-    "stitcher-common",
-    "stitcher-spec",
+    "stitcher-core",
+    "stitcher-python",
+    "stitcher-analysis",
+    "stitcher-cli",
 ]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/stitcher"]
 
 [tool.uv.sources]
-stitcher-application = { workspace = true }
-stitcher-lang-python = { workspace = true }
-stitcher-workspace = { workspace = true }
-stitcher-index = { workspace = true }
-stitcher-common = { workspace = true }
-stitcher-spec = { workspace = true }
+stitcher-core = { workspace = true }
+stitcher-python = { workspace = true }
+stitcher-analysis = { workspace = true }
+stitcher-cli = { workspace = true }

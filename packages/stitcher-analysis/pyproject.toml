@@ -8,10 +8,7 @@ version = "0.1.0"
 description = "Analysis, rule, and reasoning engine for Stitcher."
 requires-python = ">=3.10"
 dependencies = [
-    "stitcher-spec",
-    "stitcher-common",
-    "stitcher-index",
-    "stitcher-workspace",
+    "stitcher-core",
     "griffe",
     "networkx",
 ]
@@ -20,7 +17,4 @@ dependencies = [
 packages = ["src/stitcher"]
 
 [tool.uv.sources]
-stitcher-spec = { workspace = true }
-stitcher-common = { workspace = true }
-stitcher-index = { workspace = true }
-stitcher-workspace = { workspace = true }
+stitcher-core = { workspace = true }

@@ -5,7 +5,7 @@ import griffe
 
 from stitcher.workspace import Workspace
 from stitcher.spec import IndexStoreProtocol
-from stitcher.lang.python.analysis.models import UsageLocation, ReferenceType
+from stitcher.spec.usage import ReferenceType, UsageLocation
 from .models import SymbolNode
 
 log = logging.getLogger(__name__)
