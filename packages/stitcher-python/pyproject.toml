@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stitcher-python"
-version = "0.1.0"
-description = "Python language support, refactoring, and stub generation for Stitcher."
+version = "0.2.0"
+description = "Python language support and refactoring for Stitcher."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",

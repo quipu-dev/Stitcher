@@ -69,7 +69,7 @@ def _tool_version() -> str:
     try:
         return version("stitcher-cli")
     except PackageNotFoundError:
-        return "0.1.0"
+        return "0.2.0"
 
 
 def _severity_rank(severity: str) -> int:

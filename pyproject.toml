@@ -1,13 +1,12 @@
 [project]
 name = "stitcher-monorepo"
-version = "0.1.0"
-description = "Stitching the gap between dynamic code and static analysis."
+version = "0.2.0"
+description = "Code index, status reports, and reviewable refactors for Python workspaces."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
-    "stitcher-docs",
     "stitcher-cli",
     "stitcher-test-utils",
 ]
@@ -23,7 +22,6 @@ dev = [
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
-    "stitcher-docs",
     "stitcher-cli",
     "stitcher-test-utils",
 ]
@@ -43,7 +41,6 @@ stitcher = "stitcher.cli.main:app"
 stitcher-core = { workspace = true }
 stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
-stitcher-docs = { workspace = true }
 stitcher-cli = { workspace = true }
 stitcher-test-utils = { workspace = true }
 
@@ -55,7 +52,6 @@ pythonpath = [
     "packages/stitcher-core/src",
     "packages/stitcher-python/src",
     "packages/stitcher-analysis/src",
-    "packages/stitcher-docs/src",
     "packages/stitcher-cli/src",
     "packages/stitcher-test-utils/src",
 ]
@@ -66,7 +62,6 @@ extraPaths = [
     "packages/stitcher-core/src",
     "packages/stitcher-python/src",
     "packages/stitcher-analysis/src",
-    "packages/stitcher-docs/src",
     "packages/stitcher-cli/src",
     "packages/stitcher-test-utils/src",
 ]

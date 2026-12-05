@@ -12,6 +12,8 @@ except ImportError:
 
 log = logging.getLogger(__name__)
 
+SCHEMA_VERSION = 2
+
 
 class DatabaseManager:
     def __init__(self, db_path: Path):
@@ -39,12 +41,22 @@ class DatabaseManager:
         if not gitignore_path.exists():
             gitignore_path.write_text("*\n", encoding="utf-8")
 
-        # 2. Initialize Schema
+        # 2. Recreate the disposable index when its schema changed.
+        if self.db_path.exists():
+            with sqlite3.connect(str(self.db_path)) as conn:
+                version = conn.execute("PRAGMA user_version").fetchone()[0]
+            if version != SCHEMA_VERSION:
+                self.db_path.unlink()
+                for suffix in ("-wal", "-shm"):
+                    Path(str(self.db_path) + suffix).unlink(missing_ok=True)
+
+        # 3. Initialize Schema
         schema_path = files("stitcher.index").joinpath("schema.sql")
         schema_sql = schema_path.read_text(encoding="utf-8")
 
         with self.get_connection() as conn:
             conn.executescript(schema_sql)
+            conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             log.debug(f"Initialized database at {self.db_path}")
 
     @contextmanager

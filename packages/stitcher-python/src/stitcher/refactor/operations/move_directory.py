@@ -8,17 +8,15 @@ from stitcher.refactor.intent import (
     RefactorIntent,
     RenameIntent,
     MoveFileIntent,
-    SidecarUpdateIntent,
     DeleteDirectoryIntent,
     ScaffoldIntent,
-    LockPathUpdateIntent,
 )
 
 
 class MoveDirectoryOperation(AbstractOperation):
     """Orchestrates the move of an entire directory."""
+
     def __init__(self, src_dir: Path, dest_dir: Path):
-        # In a real app, we'd add more robust validation here.
         self.src_dir = src_dir
         self.dest_dir = dest_dir
 
@@ -33,85 +31,25 @@ class MoveDirectoryOperation(AbstractOperation):
         old_prefix = path_to_fqn(src_dir, ctx.graph.search_paths)
         new_prefix = path_to_fqn(dest_dir, ctx.graph.search_paths)
         if old_prefix and new_prefix and old_prefix != new_prefix:
-            # We explicitly check for truthiness above, so they are str here
             intents.append(RenameIntent(old_prefix, new_prefix))
-            # Also handle all symbols inside the namespace
-            # Note: This might be slightly redundant if the renamer can handle prefixes,
-            # but being explicit is safer for now.
             for member in ctx.graph.iter_members(old_prefix):
                 if member.fqn.startswith(old_prefix + "."):
                     suffix = member.fqn[len(old_prefix) :]
                     new_fqn = new_prefix + suffix
                     intents.append(RenameIntent(member.fqn, new_fqn))
 
-        # 2. Declare physical file moves and sidecar updates for all files
-        processed_files = set()
-        all_files = [p for p in src_dir.rglob("*") if p.is_file()]
-
-        for src_item in all_files:
-            if src_item.suffix != ".py":
-                continue
-
-            processed_files.add(src_item)
-            relative_path = src_item.relative_to(src_dir)
-            dest_item = dest_dir / relative_path
-
-            # Prepare path strings for SURI updates
-            rel_src_path = src_item.relative_to(ctx.workspace.root_path).as_posix()
-            rel_dest_path = dest_item.relative_to(ctx.workspace.root_path).as_posix()
-
-            # Declare file move
-            intents.append(MoveFileIntent(src_item, dest_item))
-
-            # Declare sidecar content update & move intents
-            item_module_fqn = path_to_fqn(src_item, ctx.graph.search_paths)
-
-            doc_path = ctx.sidecar_manager.get_doc_path(src_item)
-            if doc_path.exists() and old_prefix and new_prefix:
-                processed_files.add(doc_path)
-                intents.append(
-                    SidecarUpdateIntent(
-                        doc_path,
-                        item_module_fqn,
-                        old_prefix,
-                        new_prefix,
-                        old_file_path=rel_src_path,
-                        new_file_path=rel_dest_path,
-                    )
-                )
-                intents.append(
-                    MoveFileIntent(
-                        doc_path, ctx.sidecar_manager.get_doc_path(dest_item)
-                    )
-                )
-
-        # 3. Declare Lock Update Intent for the entire directory
-        rel_src_dir = ctx.workspace.to_workspace_relative(src_dir)
-        rel_dest_dir = ctx.workspace.to_workspace_relative(dest_dir)
-        owning_package = ctx.workspace.find_owning_package(src_dir)
-
-        intents.append(
-            LockPathUpdateIntent(
-                package_root=owning_package,
-                old_path_prefix=rel_src_dir,
-                new_path_prefix=rel_dest_dir,
-            )
-        )
-
-        # 4. Process non-Python files
-
-        # Process non-Python files
-        for src_item in all_files:
-            if src_item in processed_files:
+        # 2. Declare physical file moves for all files
+        for src_item in src_dir.rglob("*"):
+            if not src_item.is_file():
                 continue
             relative_path = src_item.relative_to(src_dir)
             dest_item = dest_dir / relative_path
             intents.append(MoveFileIntent(src_item, dest_item))
 
-        # 5. Declare deletion of the source directory
+        # 3. Declare deletion of the source directory
         intents.append(DeleteDirectoryIntent(src_dir))
 
-        # 6. Declare scaffolding of __init__.py files
+        # 4. Declare scaffolding of __init__.py files
         intents.extend(self._scaffold_init_intents(dest_dir, ctx))
 
         return intents

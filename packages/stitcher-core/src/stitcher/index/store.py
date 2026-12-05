@@ -97,11 +97,10 @@ class IndexStore:
                 conn.executemany(
                     """
                     INSERT INTO symbols (
-                        id, file_id, name, logical_path, kind, 
+                        id, file_id, name, logical_path, kind,
                         canonical_fqn, alias_target_fqn, alias_target_id,
-                        lineno, col_offset, end_lineno, end_col_offset, signature_hash,
-                        signature_text, docstring_hash, docstring_content
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        lineno, col_offset, end_lineno, end_col_offset
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     [
                         (
@@ -117,10 +116,6 @@ class IndexStore:
                             s.col_offset,
                             s.end_lineno,
                             s.end_col_offset,
-                            s.signature_hash,
-                            s.signature_text,
-                            s.docstring_hash,
-                            s.docstring_content,
                         )
                         for s in symbols
                     ],

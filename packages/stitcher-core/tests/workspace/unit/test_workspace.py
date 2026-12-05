@@ -1,5 +1,5 @@
 import pytest
-from stitcher.workspace import Workspace, WorkspaceNotFoundError
+from stitcher.workspace import StitcherConfig, Workspace, WorkspaceNotFoundError
 from stitcher.workspace.utils import find_workspace_root
 from stitcher.test_utils import WorkspaceFactory
 
@@ -117,3 +117,17 @@ def test_workspace_namespace_package(tmp_path):
     assert sorted(workspace.get_search_paths()) == sorted(
         [project_root, engine_src, app_src]
     )
+
+
+def test_empty_config_discovers_workspace(tmp_path):
+    factory = (
+        WorkspaceFactory(tmp_path)
+        .with_pyproject("pkg")
+        .with_source("pkg/src/pkg_lib/__init__.py", "")
+    )
+    project_root = factory.build()
+    pkg_src = project_root / "pkg" / "src"
+
+    workspace = Workspace(project_root, StitcherConfig())
+
+    assert workspace.import_to_source_dirs["pkg_lib"] == {pkg_src}

@@ -9,8 +9,6 @@ from stitcher.refactor.intent import (
     RenameIntent,
     MoveFileIntent,
     ScaffoldIntent,
-    SidecarUpdateIntent,
-    LockPathUpdateIntent,
 )
 
 
@@ -28,10 +26,6 @@ class MoveFileOperation(AbstractOperation):
 
         old_module_fqn = path_to_fqn(src_path, ctx.graph.search_paths)
         new_module_fqn = path_to_fqn(dest_path, ctx.graph.search_paths)
-
-        # Prepare path strings for SURI updates
-        rel_src_path = src_path.relative_to(ctx.workspace.root_path).as_posix()
-        rel_dest_path = dest_path.relative_to(ctx.workspace.root_path).as_posix()
 
         # 1. Declare symbol rename intents if the module's FQN changes.
         if (
@@ -52,42 +46,10 @@ class MoveFileOperation(AbstractOperation):
                     target_new_fqn = new_module_fqn + suffix
                     intents.append(RenameIntent(member.fqn, target_new_fqn))
 
-            # 2. Declare sidecar content update intents
-            doc_src_path = ctx.sidecar_manager.get_doc_path(src_path)
-            if doc_src_path.exists():
-                intents.append(
-                    SidecarUpdateIntent(
-                        sidecar_path=doc_src_path,
-                        module_fqn=old_module_fqn,
-                        old_fqn=old_module_fqn,
-                        new_fqn=new_module_fqn,
-                        old_file_path=rel_src_path,
-                        new_file_path=rel_dest_path,
-                    )
-                )
-
-        # 3. Declare Lock Update Intent (Mass update SURIs)
-        # Planner is responsible for detecting cross-package moves and migrating
-        # fingerprints between stitcher.lock files if necessary.
-
-        owning_package = ctx.workspace.find_owning_package(src_path)
-        intents.append(
-            LockPathUpdateIntent(
-                package_root=owning_package,
-                old_path_prefix=rel_src_path,
-                new_path_prefix=rel_dest_path,
-            )
-        )
-
-        # 4. Declare physical file move intents
+        # 2. Declare physical file move intents
         intents.append(MoveFileIntent(src_path, dest_path))
 
-        yaml_src = ctx.sidecar_manager.get_doc_path(src_path)
-        if yaml_src.exists():
-            yaml_dest = ctx.sidecar_manager.get_doc_path(dest_path)
-            intents.append(MoveFileIntent(yaml_src, yaml_dest))
-
-        # 5. Declare scaffolding intents for __init__.py files
+        # 3. Declare scaffolding intents for __init__.py files
         intents.extend(self._scaffold_init_intents(dest_path, ctx))
 
         return intents

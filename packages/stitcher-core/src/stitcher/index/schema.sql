@@ -40,18 +40,6 @@ CREATE TABLE IF NOT EXISTS symbols (
     col_offset INTEGER NOT NULL,
     end_lineno INTEGER NOT NULL,
     end_col_offset INTEGER NOT NULL,
-    
-    -- Structural hash of the symbol's signature
-    signature_hash TEXT,
-    
-    -- The raw text signature of the symbol (e.g. "def foo(a: int) -> str:")
-    signature_text TEXT,
-    
-    -- The SHA256 hash of the docstring content
-    docstring_hash TEXT,
-    
-    -- The raw, unprocessed docstring content
-    docstring_content TEXT,
 
     FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE CASCADE,
     FOREIGN KEY (alias_target_id) REFERENCES symbols(id) ON DELETE SET NULL
@@ -68,7 +56,7 @@ CREATE TABLE IF NOT EXISTS 'references' (
 
     -- The logical FQN of the target, extracted by the parser.
     -- e.g., "os.path.join"
-    -- This can be NULL for references that are purely by ID (e.g. SURI in signatures).
+    -- This can be NULL for references that are purely by ID.
     target_fqn TEXT,
     
     -- The resolved SURI of the target symbol (FK to symbols.id).

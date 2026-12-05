@@ -1,4 +1,4 @@
 {
   "start": "🔄 开始增量索引构建...",
-  "complete": "✨ 索引构建完成。新增: {added}, 更新: {updated}, 删除: {deleted}, 跳过: {skipped}, Sidecars: {sidecars}"
+  "complete": "✨ 索引构建完成。新增: {added}, 更新: {updated}, 删除: {deleted}, 跳过: {skipped}"
 }

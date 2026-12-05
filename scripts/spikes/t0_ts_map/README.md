@@ -66,7 +66,7 @@ Not measured (deliberately, for T0):
 - incremental runs (every run is cold)
 - hooks / JSX depth / props count (needed for a real React god-component metric)
 - local symbol references (locals, closures, object properties)
-- docstrings / sidecars (out of scope for TS)
+- docstrings (not part of the index)
 - dynamic imports, `export =`, complex namespace merges, `.vue`/`.svelte`
 
 ## Notes

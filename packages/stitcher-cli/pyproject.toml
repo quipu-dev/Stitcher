@@ -4,14 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stitcher-cli"
-version = "0.1.0"
+version = "0.2.0"
 description = "Command-line interface for Stitcher."
 requires-python = ">=3.10"
 dependencies = [
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
-    "stitcher-docs",
     "typer",
     "tomli>=2.0.1; python_version < '3.11'",
 ]
@@ -26,4 +25,3 @@ packages = ["src/stitcher"]
 stitcher-core = { workspace = true }
 stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
-stitcher-docs = { workspace = true }

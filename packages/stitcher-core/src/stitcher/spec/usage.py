@@ -9,8 +9,6 @@ class ReferenceType(Enum):
 
     SYMBOL = "symbol"
     IMPORT_PATH = "import_path"
-    SIDECAR_ID = "json_suri"
-    SIDECAR_DOC_ID = "yaml_suri"
 
 
 @dataclass

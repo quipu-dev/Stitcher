@@ -20,7 +20,6 @@ def my_func(a: int, b: str = "default") -> bool:
         func = module.functions[0]
 
         assert func.name == "my_func"
-        assert func.docstring == "My docstring."
         assert func.return_annotation == "bool"
         assert not func.is_async
 
@@ -69,7 +68,6 @@ simple_var = "hello"
         attr1 = next(a for a in module.attributes if a.name == "CONST_VAL")
         assert attr1.annotation == "int"
         assert attr1.value == "42"
-        assert attr1.docstring == "Constant docstring."
 
         attr2 = next(a for a in module.attributes if a.name == "simple_var")
         assert attr2.value == "'hello'"  # Normalized quotes
@@ -88,7 +86,6 @@ class MyClass(Base1, Base2):
         cls = module.classes[0]
 
         assert cls.name == "MyClass"
-        assert cls.docstring == "Class doc."
         assert cls.bases == ["Base1", "Base2"]
 
         # Check Attribute
@@ -104,37 +101,6 @@ class MyClass(Base1, Base2):
         assert method.name == "method"
         assert len(method.args) == 1
         assert method.args[0].name == "self"
-
-    def test_parse_imports(self, parser):
-        code = """
-import os
-from typing import List, Optional
-import sys as system
-"""
-        module = parser.parse(code, file_path="test_imports.py")
-
-        # ast.unparse normalizes output
-        expected_imports = [
-            "import os",
-            "from typing import List, Optional",
-            "import sys as system",
-        ]
-
-        # Check that we caught all of them. Order should be preserved.
-        assert len(module.imports) == 3
-        for expected in expected_imports:
-            assert expected in module.imports
-
-    def test_enrich_typing_imports(self, parser):
-        # Code explicitly missing 'from typing import List'
-        code = """
-def process_list(items: List[int]) -> None:
-    pass
-"""
-        module = parser.parse(code, file_path="test_typing.py")
-
-        # Check that the import was added automatically
-        assert "from typing import List" in module.imports
 
     def test_parse_aliases(self, parser):
         code = """

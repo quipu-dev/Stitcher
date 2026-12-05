@@ -2,7 +2,6 @@ from pathlib import Path
 from textwrap import dedent
 from typing import Dict, Any, List
 
-import yaml
 import tomli_w
 import subprocess
 
@@ -51,19 +50,10 @@ class WorkspaceFactory:
         project["name"] = name
         return self
 
-    def with_entry_points(
-        self, group: str, entry_points: Dict[str, str]
-    ) -> "WorkspaceFactory":
-        """Adds/Updates [project.entry-points] section in pyproject.toml."""
-        project = self._pyproject_data.setdefault("project", {})
-        eps = project.setdefault("entry-points", {})
-        eps[group] = entry_points
-        return self
-
     def with_pyproject(self, path_prefix: str) -> "WorkspaceFactory":
         """Creates a minimal pyproject.toml in a subdirectory."""
         pkg_name = Path(path_prefix).name
-        pyproject_content = {"project": {"name": pkg_name, "version": "0.1.0"}}
+        pyproject_content = {"project": {"name": pkg_name, "version": "0.2.0"}}
         self._files_to_create.append(
             {
                 "path": str(Path(path_prefix) / "pyproject.toml"),
@@ -78,11 +68,6 @@ class WorkspaceFactory:
         self._files_to_create.append(
             {"path": path, "content": dedent(content), "format": "raw"}
         )
-        return self
-
-    def with_docs(self, path: str, data: Dict[str, Any]) -> "WorkspaceFactory":
-        """Adds a .stitcher.yaml documentation file."""
-        self._files_to_create.append({"path": path, "content": data, "format": "yaml"})
         return self
 
     def with_raw_file(self, path: str, content: str) -> "WorkspaceFactory":
@@ -110,20 +95,13 @@ class WorkspaceFactory:
             output_path = self.root_path / file_spec["path"]
             output_path.parent.mkdir(parents=True, exist_ok=True)
 
-            content_to_write = ""
-            fmt = file_spec["format"]
             content = file_spec["content"]
             fmt = file_spec["format"]
 
             if fmt == "toml":
                 with output_path.open("wb") as f:
                     tomli_w.dump(content, f)
-            else:
-                content_to_write = ""
-                if fmt == "yaml":
-                    content_to_write = yaml.dump(content, indent=2)
-                else:  # raw
-                    content_to_write = content
-                output_path.write_text(content_to_write, encoding="utf-8")
+            else:  # raw
+                output_path.write_text(content, encoding="utf-8")
 
         return self.root_path

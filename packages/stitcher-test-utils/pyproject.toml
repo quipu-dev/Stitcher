@@ -4,17 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "stitcher-test-utils"
-version = "0.1.0"
+version = "0.2.0"
 description = "Internal testing utilities for the Stitcher project."
 requires-python = ">=3.10"
 dependencies = [
-    "PyYAML",
     "tomli-w",
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
     "stitcher-cli",
-    "stitcher-docs",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -25,4 +23,3 @@ stitcher-core = { workspace = true }
 stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
 stitcher-cli = { workspace = true }
-stitcher-docs = { workspace = true }

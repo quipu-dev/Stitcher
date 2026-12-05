@@ -1,21 +1,6 @@
 {
-  "force": {
-    "help": "Code-first: Overwrite YAML content if it differs from source code."
-  },
-  "force_relink": {
-    "help": "[Non-interactive] For 'Signature Drift' errors, forces relinking."
-  },
   "loglevel": {
     "help": "Set the output verbosity level (debug, info, success, warning, error)."
-  },
-  "non_interactive": {
-    "help": "Force non-interactive mode, failing on unresolved conflicts."
-  },
-  "reconcile": {
-    "help": "YAML-first: Ignore source docstrings if they conflict with existing YAML."
-  },
-  "reconcile_co_evolution": {
-    "help": "[Non-interactive] For 'Co-evolution' errors, accepts both changes."
   },
   "refactor_dry_run": {
     "help": "Show planned changes without applying them."
@@ -25,8 +10,5 @@
   },
   "refactor_yes": {
     "help": "Automatically confirm and apply changes."
-  },
-  "strip": {
-    "help": "Remove docstrings from source code after pumping."
   }
 }

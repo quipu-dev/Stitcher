@@ -77,3 +77,18 @@ def test_status_reader_opens_existing_index(tmp_path, monkeypatch):
     assert report.schema == "stitcher.status.v1"
     assert report.summary["files"] >= 2
     assert report.summary["symbols"] >= 2
+
+
+def test_removed_documentation_commands_are_not_registered():
+    runner = CliRunner()
+    for command in (
+        "init",
+        "generate",
+        "check",
+        "pump",
+        "strip",
+        "inject",
+        "cov",
+    ):
+        result = runner.invoke(app, [command])
+        assert result.exit_code != 0, f"{command} should no longer be a command"

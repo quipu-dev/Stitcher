@@ -1,4 +1,0 @@
-{
-  "scc_summary": "\nFound an entangled component of {count} files:\n    {nodes}",
-  "circular_dependency": "   - [ARCH]      (Priority #{index}) in {key}:{cycle}"
-}

@@ -26,10 +26,6 @@ class SymbolRecord:
     canonical_fqn: Optional[str] = None
     alias_target_fqn: Optional[str] = None
     alias_target_id: Optional[str] = None
-    signature_hash: Optional[str] = None
-    signature_text: Optional[str] = None
-    docstring_hash: Optional[str] = None
-    docstring_content: Optional[str] = None
 
 
 @dataclass
@@ -40,9 +36,6 @@ class ReferenceRecord:
     end_lineno: int
     end_col_offset: int
     target_fqn: Optional[str] = None
-    col_offset: int
-    end_lineno: int
-    end_col_offset: int
     target_id: Optional[str] = None
     source_file_id: Optional[int] = None
     id: Optional[int] = None

@@ -45,6 +45,7 @@ def upgrade(spec: MigrationSpec):
     app_py = tmp_path / "src/mypkg/app.py"
     assert "class New: pass" in core_py.read_text()
     assert "from mypkg.core import New" in app_py.read_text()
+    assert not (tmp_path / "stitcher.lock").exists()
 
 
 def test_refactor_apply_dry_run(tmp_path, monkeypatch, spy_bus: SpyUI):

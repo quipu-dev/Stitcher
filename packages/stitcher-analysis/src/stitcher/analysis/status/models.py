@@ -100,7 +100,7 @@ class StatusReport:
     metrics: dict[str, Any]
     git_commit: str | None = None
     git_dirty: bool | None = None
-    tool_version: str = "0.1.0"
+    tool_version: str = "0.2.0"
 
     def to_dict(self) -> dict[str, Any]:
         return {

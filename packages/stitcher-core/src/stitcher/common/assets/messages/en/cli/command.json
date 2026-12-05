@@ -1,25 +1,4 @@
 {
-  "check": {
-    "help": "Verify consistency between code and docs."
-  },
-  "cov": {
-    "help": "Show documentation coverage report."
-  },
-  "generate": {
-    "help": "Generate .pyi stubs based on pyproject.toml config."
-  },
-  "init": {
-    "help": "Initialize Stitcher in the current project."
-  },
-  "inject": {
-    "help": "Inject docstrings from .stitcher.yaml files back into code."
-  },
-  "pump": {
-    "help": "Extract new docstrings from source code and merge them into .stitcher.yaml."
-  },
-  "strip": {
-    "help": "Remove docstrings from source files."
-  },
   "refactor": {
     "help": "Apply automated refactorings."
   },
@@ -31,6 +10,5 @@
   },
   "index_build": {
     "help": "Build or update the semantic index incrementally."
-  },
-  "not_implemented": "ℹ️  Command '{command}' is not yet implemented."
+  }
 }

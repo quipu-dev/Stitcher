@@ -13,8 +13,6 @@ from stitcher.refactor.engine import (
 from stitcher.refactor.types import RefactorContext
 from stitcher.refactor.migration import MigrationLoader, MigrationError
 from stitcher.workspace import Workspace
-from stitcher.refactor.sidecar.manager import SidecarManager
-from stitcher.lang.sidecar import LockFileManager
 from stitcher.lang.python import PythonAdapter
 
 
@@ -73,8 +71,6 @@ class RefactorRunner:
             ui.debug(
                 "debug.log.refactor_workspace_paths", paths=workspace.get_search_paths()
             )
-            sidecar_manager = SidecarManager(self.root_path)
-            lock_manager = LockFileManager()
             graph = SemanticGraph(workspace, self.index_store)
 
             graph.load_from_workspace()
@@ -82,14 +78,7 @@ class RefactorRunner:
             # The main app holds the URI generator instance.
             # In a full DI framework this would be resolved from a container.
             # For now, we manually construct it here.
-            ctx = RefactorContext(
-                workspace=workspace,
-                graph=graph,
-                sidecar_manager=sidecar_manager,
-                index_store=self.index_store,
-                lock_manager=lock_manager,
-                uri_generator=self.uri_generator,
-            )
+            ctx = RefactorContext(workspace=workspace, graph=graph)
 
             # 2. Load and plan the migration
             ui.info("refactor.run.planning")
