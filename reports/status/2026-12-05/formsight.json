@@ -1,0 +1,830 @@
+{
+  "schema": "stitcher.status.v1",
+  "workspace": "FormSight",
+  "language": "typescript",
+  "generated_at": "2026-12-05T10:17:17+00:00",
+  "summary": {
+    "files": 284,
+    "symbols": 2966,
+    "references": 6396,
+    "all_files": 330,
+    "all_references": 7510,
+    "resolved_references": 5081,
+    "resolution_rate": 0.7944,
+    "test_files": 46,
+    "test_reference_ratio": 0.1483,
+    "cycles_all": 2,
+    "cycles_value": 1,
+    "type_split": true
+  },
+  "findings": [
+    {
+      "id": "cycle:src/core/analytics/difficultyPlateauView.tsx|src/core/analytics/speedAccuracyView.tsx|src/core/analytics/universalViews.tsx|src/core/canvas/hidpi.ts|src/core/cardContract.ts|src/core/contracts.ts|src/core/registry.ts|src/storage/db/queries.ts|src/storage/db/schema.ts|src/storage/settings.ts|src/utils/theme.ts",
+      "rule": "cycle",
+      "severity": "error",
+      "subject": {
+        "kind": "cycle",
+        "files": [
+          "src/core/analytics/difficultyPlateauView.tsx",
+          "src/core/analytics/speedAccuracyView.tsx",
+          "src/core/analytics/universalViews.tsx",
+          "src/core/canvas/hidpi.ts",
+          "src/core/cardContract.ts",
+          "src/core/contracts.ts",
+          "src/core/registry.ts",
+          "src/storage/db/queries.ts",
+          "src/storage/db/schema.ts",
+          "src/storage/settings.ts",
+          "src/utils/theme.ts"
+        ]
+      },
+      "metrics": {
+        "files": 11,
+        "kind": "mixed"
+      },
+      "evidence": [
+        {
+          "file": "src/core/analytics/difficultyPlateauView.tsx",
+          "line": 1
+        },
+        {
+          "file": "src/core/analytics/speedAccuracyView.tsx",
+          "line": 1
+        },
+        {
+          "file": "src/core/analytics/universalViews.tsx",
+          "line": 1
+        },
+        {
+          "file": "src/core/canvas/hidpi.ts",
+          "line": 1
+        },
+        {
+          "file": "src/core/cardContract.ts",
+          "line": 1
+        },
+        {
+          "file": "src/core/contracts.ts",
+          "line": 1
+        },
+        {
+          "file": "src/core/registry.ts",
+          "line": 1
+        },
+        {
+          "file": "src/storage/db/queries.ts",
+          "line": 1
+        },
+        {
+          "file": "src/storage/db/schema.ts",
+          "line": 1
+        },
+        {
+          "file": "src/storage/settings.ts",
+          "line": 1
+        },
+        {
+          "file": "src/utils/theme.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "包含运行时依赖环，优先处理 value 边：先断开最短的一条边，或引入接口反转。"
+    },
+    {
+      "id": "cycle:src/components/modals/SessionSummaryModal.tsx|src/core/canvas/charts/drawTrendChart.ts",
+      "rule": "cycle",
+      "severity": "warn",
+      "subject": {
+        "kind": "cycle",
+        "files": [
+          "src/components/modals/SessionSummaryModal.tsx",
+          "src/core/canvas/charts/drawTrendChart.ts"
+        ]
+      },
+      "metrics": {
+        "files": 2,
+        "kind": "type"
+      },
+      "evidence": [
+        {
+          "file": "src/components/modals/SessionSummaryModal.tsx",
+          "line": 1
+        },
+        {
+          "file": "src/core/canvas/charts/drawTrendChart.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "仅类型依赖环：可用 import type / 类型下沉消除。"
+    },
+    {
+      "id": "god-class:SystemRepository",
+      "rule": "god-class",
+      "severity": "warn",
+      "subject": {
+        "kind": "class",
+        "name": "SystemRepository"
+      },
+      "metrics": {
+        "members": 30,
+        "threshold": 20
+      },
+      "evidence": [
+        {
+          "file": "src/storage/repository.ts",
+          "line": 50
+        }
+      ],
+      "suggestion": "类承担的职责过多，考虑拆分或提取协作对象；当前 30 个成员（阈值 20）。"
+    },
+    {
+      "id": "god-file:src/components/plan/editor/PlanStageList.tsx",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/components/plan/editor/PlanStageList.tsx"
+      },
+      "metrics": {
+        "symbols": 17,
+        "behavioral_symbols": 1,
+        "bytes": 19987,
+        "lines": 502,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "src/components/plan/editor/PlanStageList.tsx",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 502 行 / 1 个行为符号。"
+    },
+    {
+      "id": "god-file:src/components/training/TrainingShell.tsx",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/components/training/TrainingShell.tsx"
+      },
+      "metrics": {
+        "symbols": 46,
+        "behavioral_symbols": 1,
+        "bytes": 17734,
+        "lines": 460,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "src/components/training/TrainingShell.tsx",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 460 行 / 1 个行为符号。"
+    },
+    {
+      "id": "god-file:src/hooks/useTrainingSession.ts",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/hooks/useTrainingSession.ts"
+      },
+      "metrics": {
+        "symbols": 25,
+        "behavioral_symbols": 1,
+        "bytes": 13337,
+        "lines": 423,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "src/hooks/useTrainingSession.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 423 行 / 1 个行为符号。"
+    },
+    {
+      "id": "god-file:src/storage/db/importExport.ts",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/storage/db/importExport.ts"
+      },
+      "metrics": {
+        "symbols": 34,
+        "behavioral_symbols": 20,
+        "bytes": 19014,
+        "lines": 565,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "src/storage/db/importExport.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 565 行 / 20 个行为符号。"
+    },
+    {
+      "id": "unstable-hub:src/core/cardContract.ts",
+      "rule": "unstable-hub",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/core/cardContract.ts"
+      },
+      "metrics": {
+        "fan_in": 109,
+        "fan_out": 70
+      },
+      "evidence": [
+        {
+          "file": "src/core/cardContract.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "同时具有高扇入和高扇出：考虑抽出稳定接口，或把部分依赖下沉到更小的模块。"
+    },
+    {
+      "id": "unstable-hub:src/core/registry.ts",
+      "rule": "unstable-hub",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/core/registry.ts"
+      },
+      "metrics": {
+        "fan_in": 74,
+        "fan_out": 79
+      },
+      "evidence": [
+        {
+          "file": "src/core/registry.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "同时具有高扇入和高扇出：考虑抽出稳定接口，或把部分依赖下沉到更小的模块。"
+    },
+    {
+      "id": "unstable-hub:src/storage/db/importExport.ts",
+      "rule": "unstable-hub",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "src/storage/db/importExport.ts"
+      },
+      "metrics": {
+        "fan_in": 90,
+        "fan_out": 127
+      },
+      "evidence": [
+        {
+          "file": "src/storage/db/importExport.ts",
+          "line": 1
+        }
+      ],
+      "suggestion": "同时具有高扇入和高扇出：考虑抽出稳定接口，或把部分依赖下沉到更小的模块。"
+    },
+    {
+      "id": "god-interface:HitResult",
+      "rule": "god-interface",
+      "severity": "info",
+      "subject": {
+        "kind": "interface",
+        "name": "HitResult"
+      },
+      "metrics": {
+        "members": 112,
+        "threshold": 40
+      },
+      "evidence": [
+        {
+          "file": "src/cards/abs_gesture_axis/types.ts",
+          "line": 14
+        }
+      ],
+      "suggestion": "数据契约字段过多，考虑拆分或组合；当前 112 个字段（阈值 40）。"
+    },
+    {
+      "id": "god-interface:QuestionData",
+      "rule": "god-interface",
+      "severity": "info",
+      "subject": {
+        "kind": "interface",
+        "name": "QuestionData"
+      },
+      "metrics": {
+        "members": 182,
+        "threshold": 40
+      },
+      "evidence": [
+        {
+          "file": "src/cards/abs_gesture_axis/types.ts",
+          "line": 2
+        }
+      ],
+      "suggestion": "数据契约字段过多，考虑拆分或组合；当前 182 个字段（阈值 40）。"
+    },
+    {
+      "id": "orphan-export:all",
+      "rule": "orphan-export",
+      "severity": "info",
+      "subject": {
+        "kind": "workspace"
+      },
+      "metrics": {
+        "count": 16
+      },
+      "evidence": [
+        {
+          "file": "src/calibration/repository.ts",
+          "line": 90,
+          "symbol": "src/calibration/repository#abortCalibrationRun"
+        },
+        {
+          "file": "src/calibration/repository.ts",
+          "line": 99,
+          "symbol": "src/calibration/repository#deleteCalibrationRun"
+        },
+        {
+          "file": "src/calibration/sequence.ts",
+          "line": 41,
+          "symbol": "src/calibration/sequence#getScheduledLevel"
+        },
+        {
+          "file": "src/calibration/sequence.ts",
+          "line": 45,
+          "symbol": "src/calibration/sequence#getRemainingSequence"
+        },
+        {
+          "file": "src/calibration/sequence.ts",
+          "line": 49,
+          "symbol": "src/calibration/sequence#formatLevelWindow"
+        },
+        {
+          "file": "src/components/ui/card.tsx",
+          "line": 8,
+          "symbol": "src/components/ui/card#Card"
+        },
+        {
+          "file": "src/components/ui/card.tsx",
+          "line": 22,
+          "symbol": "src/components/ui/card#CardHeader"
+        },
+        {
+          "file": "src/components/ui/card.tsx",
+          "line": 30,
+          "symbol": "src/components/ui/card#CardTitle"
+        },
+        {
+          "file": "src/components/ui/card.tsx",
+          "line": 42,
+          "symbol": "src/components/ui/card#CardDescription"
+        },
+        {
+          "file": "src/components/ui/card.tsx",
+          "line": 54,
+          "symbol": "src/components/ui/card#CardContent"
+        }
+      ],
+      "suggestion": "确认这些公开符号是否仍被使用；若无外部使用，考虑删除或降级为私有。"
+    }
+  ],
+  "metrics": {
+    "top_files_by_symbols": [
+      {
+        "path": "src/storage/db/schema.ts",
+        "symbols": 79,
+        "lines": 277,
+        "bytes": 8112
+      },
+      {
+        "path": "src/storage/settings.ts",
+        "symbols": 52,
+        "lines": 226,
+        "bytes": 6339
+      },
+      {
+        "path": "src/components/training/TrainingShell.tsx",
+        "symbols": 46,
+        "lines": 460,
+        "bytes": 17734
+      },
+      {
+        "path": "src/storage/repository.ts",
+        "symbols": 38,
+        "lines": 117,
+        "bytes": 3359
+      },
+      {
+        "path": "src/core/cardContract.ts",
+        "symbols": 37,
+        "lines": 106,
+        "bytes": 3253
+      },
+      {
+        "path": "src/types/plan.ts",
+        "symbols": 36,
+        "lines": 57,
+        "bytes": 1381
+      },
+      {
+        "path": "src/workers/compute.worker.ts",
+        "symbols": 35,
+        "lines": 225,
+        "bytes": 6280
+      },
+      {
+        "path": "src/storage/db/importExport.ts",
+        "symbols": 34,
+        "lines": 565,
+        "bytes": 19014
+      },
+      {
+        "path": "src/types/card.ts",
+        "symbols": 32,
+        "lines": 74,
+        "bytes": 2309
+      },
+      {
+        "path": "src/core/registry.ts",
+        "symbols": 31,
+        "lines": 346,
+        "bytes": 10273
+      }
+    ],
+    "top_classes_by_members": [
+      {
+        "name": "SystemRepository",
+        "file": "src/storage/repository.ts",
+        "members": 30
+      },
+      {
+        "name": "AdaptiveEngine",
+        "file": "src/core/engine/adaptiveEngine.ts",
+        "members": 15
+      },
+      {
+        "name": "I18nManager",
+        "file": "src/core/i18n.ts",
+        "members": 15
+      },
+      {
+        "name": "InvertedCardIndex",
+        "file": "src/core/registry.ts",
+        "members": 14
+      },
+      {
+        "name": "SystemDomainRegistry",
+        "file": "src/core/registry.ts",
+        "members": 12
+      },
+      {
+        "name": "ComputeWorkerClient",
+        "file": "src/core/worker/workerClient.ts",
+        "members": 10
+      },
+      {
+        "name": "Vec3",
+        "file": "src/cards/spatial_fractal/utils/generator.ts",
+        "members": 8
+      },
+      {
+        "name": "MemoryStorage",
+        "file": "src/test/setup.ts",
+        "members": 7
+      },
+      {
+        "name": "OfficialPlanRegistry",
+        "file": "src/config/plans/registry.ts",
+        "members": 7
+      },
+      {
+        "name": "DuplicateTrialRecordError",
+        "file": "src/storage/db/queries.ts",
+        "members": 2
+      }
+    ],
+    "top_interfaces_by_members": [
+      {
+        "name": "QuestionData",
+        "file": "src/cards/abs_gesture_axis/types.ts",
+        "members": 182
+      },
+      {
+        "name": "HitResult",
+        "file": "src/cards/abs_gesture_axis/types.ts",
+        "members": 112
+      },
+      {
+        "name": "UseTrainingSessionOptions",
+        "file": "src/hooks/useTrainingSession.ts",
+        "members": 23
+      },
+      {
+        "name": "HsvTrackSliderProps",
+        "file": "src/components/common/HsvTrackSlider.tsx",
+        "members": 20
+      },
+      {
+        "name": "GenericTrainingViewProps",
+        "file": "src/views/GenericTrainingView.tsx",
+        "members": 18
+      },
+      {
+        "name": "PlanEditorHeaderProps",
+        "file": "src/components/plan/editor/PlanEditorHeader.tsx",
+        "members": 18
+      },
+      {
+        "name": "TrainingSessionHandle",
+        "file": "src/components/training/TrainingShell.tsx",
+        "members": 18
+      },
+      {
+        "name": "CardAnalyticsView",
+        "file": "src/core/cardContract.ts",
+        "members": 16
+      },
+      {
+        "name": "SliderTrackProps",
+        "file": "src/components/common/SliderTrack.tsx",
+        "members": 15
+      },
+      {
+        "name": "LineSegment",
+        "file": "src/cards/angle_comparison_2afc/types.ts",
+        "members": 14
+      }
+    ],
+    "top_fan_in_files": [
+      {
+        "path": "src/core/i18n.ts",
+        "refs": 326
+      },
+      {
+        "path": "src/types/index.ts",
+        "refs": 288
+      },
+      {
+        "path": "src/storage/settings.ts",
+        "refs": 267
+      },
+      {
+        "path": "src/components/ui/button.tsx",
+        "refs": 193
+      },
+      {
+        "path": "src/storage/db/schema.ts",
+        "refs": 179
+      },
+      {
+        "path": "src/types/card.ts",
+        "refs": 171
+      },
+      {
+        "path": "src/types/plan.ts",
+        "refs": 160
+      },
+      {
+        "path": "src/core/color/colorUtils.ts",
+        "refs": 122
+      },
+      {
+        "path": "src/utils/theme.ts",
+        "refs": 121
+      },
+      {
+        "path": "src/core/color/oklchUtils.ts",
+        "refs": 115
+      }
+    ],
+    "top_fan_in_symbols": [
+      {
+        "fqn": "src/types/index#Point",
+        "kind": "interface",
+        "file": "src/types/index.ts",
+        "refs": 283
+      },
+      {
+        "fqn": "src/components/ui/button#Button",
+        "kind": "function",
+        "file": "src/components/ui/button.tsx",
+        "refs": 189
+      },
+      {
+        "fqn": "src/core/i18n#useCardTranslation",
+        "kind": "function",
+        "file": "src/core/i18n.ts",
+        "refs": 99
+      },
+      {
+        "fqn": "src/components/ui/badge#Badge",
+        "kind": "function",
+        "file": "src/components/ui/badge.tsx",
+        "refs": 80
+      },
+      {
+        "fqn": "src/core/i18n#useTranslation",
+        "kind": "function",
+        "file": "src/core/i18n.ts",
+        "refs": 77
+      },
+      {
+        "fqn": "src/core/cardContract#CardManifest",
+        "kind": "interface",
+        "file": "src/core/cardContract.ts",
+        "refs": 74
+      },
+      {
+        "fqn": "src/storage/settings#BaseModuleSettings",
+        "kind": "interface",
+        "file": "src/storage/settings.ts",
+        "refs": 72
+      },
+      {
+        "fqn": "src/types/plan#TrainingPlan",
+        "kind": "interface",
+        "file": "src/types/plan.ts",
+        "refs": 68
+      },
+      {
+        "fqn": "src/components/common/QuestionCardShell#QuestionCardShell",
+        "kind": "function",
+        "file": "src/components/common/QuestionCardShell.tsx",
+        "refs": 67
+      },
+      {
+        "fqn": "src/core/color/colorUtils#hsvToHex",
+        "kind": "function",
+        "file": "src/core/color/colorUtils.ts",
+        "refs": 65
+      }
+    ],
+    "top_fan_out_files": [
+      {
+        "path": "src/card-sdk/index.ts",
+        "refs": 140
+      },
+      {
+        "path": "src/storage/db/importExport.ts",
+        "refs": 127
+      },
+      {
+        "path": "src/components/plan/editor/usePlanEditorState.ts",
+        "refs": 91
+      },
+      {
+        "path": "src/storage/planStorage.ts",
+        "refs": 89
+      },
+      {
+        "path": "src/calibration/CalibrationView.tsx",
+        "refs": 85
+      },
+      {
+        "path": "src/core/registry.ts",
+        "refs": 79
+      },
+      {
+        "path": "src/views/CardAnalyticsView.tsx",
+        "refs": 75
+      },
+      {
+        "path": "src/components/training/TrainingShell.tsx",
+        "refs": 70
+      },
+      {
+        "path": "src/core/cardContract.ts",
+        "refs": 70
+      },
+      {
+        "path": "src/components/routing/AppRouter.tsx",
+        "refs": 66
+      }
+    ],
+    "cycles_all": [
+      {
+        "files": [
+          "src/core/analytics/difficultyPlateauView.tsx",
+          "src/core/analytics/speedAccuracyView.tsx",
+          "src/core/analytics/universalViews.tsx",
+          "src/core/canvas/hidpi.ts",
+          "src/core/cardContract.ts",
+          "src/core/contracts.ts",
+          "src/core/registry.ts",
+          "src/storage/db/queries.ts",
+          "src/storage/db/schema.ts",
+          "src/storage/settings.ts",
+          "src/utils/theme.ts"
+        ],
+        "kind": "mixed"
+      },
+      {
+        "files": [
+          "src/components/modals/SessionSummaryModal.tsx",
+          "src/core/canvas/charts/drawTrendChart.ts"
+        ],
+        "kind": "type"
+      }
+    ],
+    "cycles_value": [
+      {
+        "files": [
+          "src/core/registry.ts",
+          "src/storage/db/queries.ts"
+        ]
+      }
+    ],
+    "orphan_exports": [
+      {
+        "fqn": "src/calibration/repository#abortCalibrationRun",
+        "file": "src/calibration/repository.ts",
+        "line": 90
+      },
+      {
+        "fqn": "src/calibration/repository#deleteCalibrationRun",
+        "file": "src/calibration/repository.ts",
+        "line": 99
+      },
+      {
+        "fqn": "src/calibration/sequence#getScheduledLevel",
+        "file": "src/calibration/sequence.ts",
+        "line": 41
+      },
+      {
+        "fqn": "src/calibration/sequence#getRemainingSequence",
+        "file": "src/calibration/sequence.ts",
+        "line": 45
+      },
+      {
+        "fqn": "src/calibration/sequence#formatLevelWindow",
+        "file": "src/calibration/sequence.ts",
+        "line": 49
+      },
+      {
+        "fqn": "src/components/ui/card#Card",
+        "file": "src/components/ui/card.tsx",
+        "line": 8
+      },
+      {
+        "fqn": "src/components/ui/card#CardHeader",
+        "file": "src/components/ui/card.tsx",
+        "line": 22
+      },
+      {
+        "fqn": "src/components/ui/card#CardTitle",
+        "file": "src/components/ui/card.tsx",
+        "line": 30
+      },
+      {
+        "fqn": "src/components/ui/card#CardDescription",
+        "file": "src/components/ui/card.tsx",
+        "line": 42
+      },
+      {
+        "fqn": "src/components/ui/card#CardContent",
+        "file": "src/components/ui/card.tsx",
+        "line": 54
+      },
+      {
+        "fqn": "src/components/ui/card#CardFooter",
+        "file": "src/components/ui/card.tsx",
+        "line": 62
+      },
+      {
+        "fqn": "src/hooks/useCardFilter#useCardFilter",
+        "file": "src/hooks/useCardFilter.ts",
+        "line": 19
+      },
+      {
+        "fqn": "src/hooks/useTodayStats#useTodayStats",
+        "file": "src/hooks/useTodayStats.ts",
+        "line": 4
+      },
+      {
+        "fqn": "src/storage/repository#SystemRepository",
+        "file": "src/storage/repository.ts",
+        "line": 50
+      },
+      {
+        "fqn": "src/stores/planStore#resetPlansAction",
+        "file": "src/stores/planStore.ts",
+        "line": 88
+      },
+      {
+        "fqn": "src/stores/settingsStore#updateGlobalSettings",
+        "file": "src/stores/settingsStore.ts",
+        "line": 74
+      }
+    ]
+  }
+}

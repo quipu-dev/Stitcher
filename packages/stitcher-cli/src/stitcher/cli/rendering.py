@@ -42,3 +42,10 @@ class CliRenderer(Renderer):
             color = typer.colors.BRIGHT_BLACK  # Dim/Gray for debug
 
         typer.secho(message, fg=color)
+
+
+class StderrRenderer(Renderer):
+    """Renders messages to stderr so machine-readable stdout stays clean."""
+
+    def render(self, message: str, level: str, **kwargs: Any):
+        typer.echo(message, err=True)

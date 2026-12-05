@@ -16,6 +16,7 @@ from .commands.basics import (
     inject_command,
 )
 from .commands.index import index_build_command
+from .commands.status import status_command
 
 app = typer.Typer(
     name="stitcher",
@@ -66,6 +67,11 @@ index_app.command(name="build", help=nexus(L.cli.command.index_build.help))(
     index_build_command
 )
 app.add_typer(index_app)
+
+app.command(
+    name="status",
+    help="分析代码库状态并输出 JSON / Markdown 报告。",
+)(status_command)
 
 
 if __name__ == "__main__":

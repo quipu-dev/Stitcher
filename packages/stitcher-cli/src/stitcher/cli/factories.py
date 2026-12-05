@@ -32,13 +32,14 @@ def make_interaction_handler(
 
 def make_app(
     handler: Optional[InteractionHandler] = None,
+    root: Optional[Path] = None,
 ) -> StitcherApp:
-    """Creates a StitcherApp instance rooted at the current working directory."""
+    """Creates a StitcherApp instance rooted at `root` or the current directory."""
     # Composition Root: Assemble the dependencies
 
     # 1. Determine the true workspace root. This may raise WorkspaceNotFoundError,
     # which is caught by the command functions.
-    project_root = find_workspace_root(Path.cwd())
+    project_root = find_workspace_root(root or Path.cwd())
 
     # 2. UNIFIED: Always use Griffe for analysis
     parser = GriffePythonParser()

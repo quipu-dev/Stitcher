@@ -1,0 +1,413 @@
+{
+  "schema": "stitcher.status.v1",
+  "workspace": "Cascade",
+  "language": "python",
+  "generated_at": "2026-12-05T10:17:14+00:00",
+  "summary": {
+    "files": 282,
+    "symbols": 3916,
+    "references": 10919,
+    "all_files": 421,
+    "all_references": 19283,
+    "resolved_references": 6266,
+    "resolution_rate": 0.5739,
+    "test_files": 139,
+    "test_reference_ratio": 0.4337,
+    "cycles_all": 0,
+    "cycles_value": 0,
+    "type_split": false
+  },
+  "findings": [
+    {
+      "id": "god-file:packages/cascade-execution-graph/src/cascade/execution/graph/strategy.py",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "packages/cascade-execution-graph/src/cascade/execution/graph/strategy.py"
+      },
+      "metrics": {
+        "symbols": 43,
+        "behavioral_symbols": 8,
+        "bytes": 16573,
+        "lines": 405,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "packages/cascade-execution-graph/src/cascade/execution/graph/strategy.py",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 405 行 / 8 个行为符号。"
+    },
+    {
+      "id": "god-file:packages/cascade-test-utils/src/cascade/test_utils/helpers.py",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "packages/cascade-test-utils/src/cascade/test_utils/helpers.py"
+      },
+      "metrics": {
+        "symbols": 74,
+        "behavioral_symbols": 37,
+        "bytes": 9097,
+        "lines": 269,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "packages/cascade-test-utils/src/cascade/test_utils/helpers.py",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 269 行 / 37 个行为符号。"
+    },
+    {
+      "id": "god-file:scripts/generate_stubs.py",
+      "rule": "god-file",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "scripts/generate_stubs.py"
+      },
+      "metrics": {
+        "symbols": 24,
+        "behavioral_symbols": 9,
+        "bytes": 14535,
+        "lines": 406,
+        "line_threshold": 400,
+        "behavior_threshold": 30
+      },
+      "evidence": [
+        {
+          "file": "scripts/generate_stubs.py",
+          "line": 1
+        }
+      ],
+      "suggestion": "文件承载的职责过多，考虑按职责拆分；当前 406 行 / 9 个行为符号。"
+    },
+    {
+      "id": "unstable-hub:packages/cascade-bus/src/cascade/bus/events.py",
+      "rule": "unstable-hub",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "packages/cascade-bus/src/cascade/bus/events.py"
+      },
+      "metrics": {
+        "fan_in": 217,
+        "fan_out": 153
+      },
+      "evidence": [
+        {
+          "file": "packages/cascade-bus/src/cascade/bus/events.py",
+          "line": 1
+        }
+      ],
+      "suggestion": "同时具有高扇入和高扇出：考虑抽出稳定接口，或把部分依赖下沉到更小的模块。"
+    },
+    {
+      "id": "unstable-hub:packages/cascade-sdk/src/cascade/sdk.py",
+      "rule": "unstable-hub",
+      "severity": "warn",
+      "subject": {
+        "kind": "file",
+        "path": "packages/cascade-sdk/src/cascade/sdk.py"
+      },
+      "metrics": {
+        "fan_in": 196,
+        "fan_out": 147
+      },
+      "evidence": [
+        {
+          "file": "packages/cascade-sdk/src/cascade/sdk.py",
+          "line": 1
+        }
+      ],
+      "suggestion": "同时具有高扇入和高扇出：考虑抽出稳定接口，或把部分依赖下沉到更小的模块。"
+    },
+    {
+      "id": "test-heavy:workspace",
+      "rule": "test-heavy",
+      "severity": "info",
+      "subject": {
+        "kind": "workspace"
+      },
+      "metrics": {
+        "test_reference_ratio": 0.4337
+      },
+      "evidence": [],
+      "suggestion": "测试引用占比超过 40%，状态指标可能被测试放大；默认已排除测试，可用 --include-tests 对比。"
+    }
+  ],
+  "metrics": {
+    "top_files_by_symbols": [
+      {
+        "path": "packages/cascade-test-utils/src/cascade/test_utils/helpers.py",
+        "symbols": 74,
+        "lines": 269,
+        "bytes": 9097
+      },
+      {
+        "path": "packages/cascade-bus/src/cascade/bus/events.py",
+        "symbols": 67,
+        "lines": 253,
+        "bytes": 7022
+      },
+      {
+        "path": "packages/cascade-test-utils/src/cascade/test_utils/harness.py",
+        "symbols": 59,
+        "lines": 195,
+        "bytes": 7376
+      },
+      {
+        "path": "packages/cascade-runtime/src/cascade/runtime/strategies/vm.py",
+        "symbols": 54,
+        "lines": 364,
+        "bytes": 14615
+      },
+      {
+        "path": "packages/cascade-runtime/src/cascade/runtime/host/instance.py",
+        "symbols": 52,
+        "lines": 268,
+        "bytes": 9969
+      },
+      {
+        "path": "packages/cascade-application/src/cascade/app/__init__.py",
+        "symbols": 51,
+        "lines": 292,
+        "bytes": 10209
+      },
+      {
+        "path": "packages/cascade-connector-local/src/cascade/connectors/local/connector.py",
+        "symbols": 49,
+        "lines": 268,
+        "bytes": 9598
+      },
+      {
+        "path": "packages/cascade-execution-graph/src/cascade/execution/graph/model/model.py",
+        "symbols": 49,
+        "lines": 106,
+        "bytes": 2868
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/dsl/fluent.py",
+        "symbols": 47,
+        "lines": 117,
+        "bytes": 4221
+      },
+      {
+        "path": "packages/cascade-execution-graph/src/cascade/execution/graph/strategy.py",
+        "symbols": 43,
+        "lines": 405,
+        "bytes": 16573
+      }
+    ],
+    "top_classes_by_members": [
+      {
+        "name": "PhysicalIdGenerator",
+        "file": "packages/cascade-reflection/src/cascade/reflection/naming.py",
+        "members": 16
+      },
+      {
+        "name": "IdentifierRefactorTransformer",
+        "file": "scripts/refactor_hash_ids.py",
+        "members": 14
+      },
+      {
+        "name": "LocalConnector",
+        "file": "packages/cascade-connector-local/src/cascade/connectors/local/connector.py",
+        "members": 13
+      },
+      {
+        "name": "ConstraintManager",
+        "file": "packages/cascade-runtime/src/cascade/runtime/services/constraints/manager.py",
+        "members": 11
+      },
+      {
+        "name": "HumanReadableLogSubscriber",
+        "file": "packages/cascade-runtime/src/cascade/runtime/services/observability/subscribers.py",
+        "members": 11
+      },
+      {
+        "name": "RawTerminalApp",
+        "file": "observatory/visualization/raw_app.py",
+        "members": 11
+      },
+      {
+        "name": "Fingerprint",
+        "file": "packages/cascade-spec/src/cascade/spec/ir/fingerprint.py",
+        "members": 10
+      },
+      {
+        "name": "LispTranspiler",
+        "file": "packages/cascade-sdk/src/cascade/tools/lisp.py",
+        "members": 10
+      },
+      {
+        "name": "EventDrivenRunner",
+        "file": "packages/cascade-test-utils/src/cascade/test_utils/harness.py",
+        "members": 9
+      },
+      {
+        "name": "GraphInspector",
+        "file": "packages/cascade-compiler/src/cascade/compiler/utils/inspector.py",
+        "members": 9
+      }
+    ],
+    "top_interfaces_by_members": [],
+    "top_fan_in_files": [
+      {
+        "path": "packages/cascade-connector-local/src/cascade/__init__.py",
+        "refs": 471
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/__init__.py",
+        "refs": 336
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/physical/nodes.py",
+        "refs": 314
+      },
+      {
+        "path": "packages/cascade-execution-graph/src/cascade/execution/graph/model/model.py",
+        "refs": 294
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/runtime/interfaces.py",
+        "refs": 232
+      },
+      {
+        "path": "packages/cascade-bus/src/cascade/bus/events.py",
+        "refs": 217
+      },
+      {
+        "path": "packages/cascade-sdk/src/cascade/sdk.py",
+        "refs": 196
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/physical/ports.py",
+        "refs": 149
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/physics/__init__.py",
+        "refs": 148
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/dsl/fluent.py",
+        "refs": 127
+      }
+    ],
+    "top_fan_in_symbols": [
+      {
+        "fqn": "cascade.spec.physical.nodes.Token",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/physical/nodes.py",
+        "refs": 130
+      },
+      {
+        "fqn": "cascade.execution.graph.model.model.Node",
+        "kind": "class",
+        "file": "packages/cascade-execution-graph/src/cascade/execution/graph/model/model.py",
+        "refs": 90
+      },
+      {
+        "fqn": "cascade.spec.dsl.fluent.LazyResult",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/dsl/fluent.py",
+        "refs": 63
+      },
+      {
+        "fqn": "cascade.spec.physical.nodes.PhysicsDataNode",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/physical/nodes.py",
+        "refs": 58
+      },
+      {
+        "fqn": "cascade.spec.dsl.task.task",
+        "kind": "function",
+        "file": "packages/cascade-spec/src/cascade/spec/dsl/task.py",
+        "refs": 57
+      },
+      {
+        "fqn": "cascade.spec.physical.ports.PortRole",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/physical/ports.py",
+        "refs": 57
+      },
+      {
+        "fqn": "cascade.execution.graph.model.model.EdgeType",
+        "kind": "class",
+        "file": "packages/cascade-execution-graph/src/cascade/execution/graph/model/model.py",
+        "refs": 49
+      },
+      {
+        "fqn": "cascade.spec.runtime.interfaces.LazyFactory",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/runtime/interfaces.py",
+        "refs": 49
+      },
+      {
+        "fqn": "cascade.spec.physical.nodes.PhysicsFuncNode",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/physical/nodes.py",
+        "refs": 46
+      },
+      {
+        "fqn": "cascade.spec.ir.graph.NodeIR",
+        "kind": "class",
+        "file": "packages/cascade-spec/src/cascade/spec/ir/graph.py",
+        "refs": 45
+      }
+    ],
+    "top_fan_out_files": [
+      {
+        "path": "packages/cascade-application/src/cascade/app/__init__.py",
+        "refs": 202
+      },
+      {
+        "path": "packages/cascade-runtime/src/cascade/runtime/strategies/vm.py",
+        "refs": 197
+      },
+      {
+        "path": "packages/cascade-test-utils/src/cascade/test_utils/harness.py",
+        "refs": 197
+      },
+      {
+        "path": "packages/cascade-spec/src/cascade/spec/components/resource.py",
+        "refs": 180
+      },
+      {
+        "path": "packages/cascade-cli-observer/src/cascade/cli/observer/app.py",
+        "refs": 174
+      },
+      {
+        "path": "observatory/experiments/run_fireflies.py",
+        "refs": 169
+      },
+      {
+        "path": "packages/cascade-cli-controller/src/cascade/cli/controller/app.py",
+        "refs": 164
+      },
+      {
+        "path": "packages/cascade-test-utils/src/cascade/test_utils/helpers.py",
+        "refs": 158
+      },
+      {
+        "path": "packages/cascade-bus/src/cascade/bus/events.py",
+        "refs": 153
+      },
+      {
+        "path": "packages/cascade-execution-graph/src/cascade/execution/graph/logic/processor.py",
+        "refs": 149
+      }
+    ],
+    "cycles_all": [],
+    "cycles_value": [],
+    "orphan_exports": []
+  }
+}
