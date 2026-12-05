@@ -21,6 +21,10 @@ test('code files are recognized by extension', () => {
   assert.equal(isCodeFile('src/a.ts'), true);
   assert.equal(isCodeFile('src/a.tsx'), true);
   assert.equal(isCodeFile('src/a.mts'), true);
+  assert.equal(isCodeFile('src/a.mjs'), true);
+  assert.equal(isCodeFile('src/a.cjs'), true);
+  assert.equal(isCodeFile('src/a.js'), true);
+  assert.equal(isCodeFile('src/a.jsx'), true);
   assert.equal(isCodeFile('src/a.json'), false);
 });
 

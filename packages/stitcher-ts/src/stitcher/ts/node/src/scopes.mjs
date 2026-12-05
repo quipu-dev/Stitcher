@@ -38,6 +38,7 @@ export function collectScopes({
   declToId,
   relOf,
   fileIdOf,
+  moduleKindOf,
 }) {
   const scopes = [];
   const scopeByNode = new WeakMap();
@@ -86,6 +87,11 @@ export function collectScopes({
       range: rangeOf(sf),
       bindings: {},
     };
+    if (moduleKindOf && moduleKindOf(sf.getFilePath()) === 'commonjs') {
+      for (const name of ['require', 'module', 'exports', '__filename', '__dirname']) {
+        moduleScope.bindings[name] = null;
+      }
+    }
     scopes.push(moduleScope);
     scopeById.set(moduleId, moduleScope);
     scopeByNode.set(sf, moduleId);

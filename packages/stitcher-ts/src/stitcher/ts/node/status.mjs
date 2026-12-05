@@ -38,9 +38,20 @@ function main() {
 
   const root = path.resolve(args.root);
   const out = path.resolve(args.out);
-  const tsconfig = path.resolve(args.tsconfig || path.join(root, 'tsconfig.json'));
-  if (!fs.existsSync(tsconfig)) {
-    throw new Error(`tsconfig not found: ${tsconfig}`);
+  let tsconfig = null;
+  if (args.tsconfig) {
+    tsconfig = path.resolve(args.tsconfig);
+    if (!fs.existsSync(tsconfig)) {
+      throw new Error(`tsconfig not found: ${tsconfig}`);
+    }
+  } else {
+    for (const name of ['tsconfig.json', 'jsconfig.json']) {
+      const candidate = path.join(root, name);
+      if (fs.existsSync(candidate)) {
+        tsconfig = candidate;
+        break;
+      }
+    }
   }
   fs.mkdirSync(out, { recursive: true });
 
@@ -48,16 +59,18 @@ function main() {
     root,
     tsconfig,
     tsMorphFrom: path.resolve(args['ts-morph-from']),
+    language: args.lang || 'auto',
   });
   const stats = result.stats;
 
   const meta = {
     schema: 'stitcher.ts.v1',
+    language: result.language,
     tool_version: '0.3.0',
     generated_at: new Date().toISOString(),
     project: path.basename(root),
     root: path.basename(root),
-    tsconfig: path.basename(tsconfig),
+    tsconfig: tsconfig ? path.basename(tsconfig) : null,
     timing_ms: {
       load: Math.round(result.timing.load * 10) / 10,
       symbols: Math.round(result.timing.symbols * 10) / 10,

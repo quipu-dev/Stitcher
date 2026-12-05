@@ -21,16 +21,19 @@ from stitcher.workspace import WorkspaceNotFoundError
 def _resolve_language(root: Path, requested: str) -> str:
     language = requested.lower()
     if language != "auto":
-        if language not in {"python", "ts"}:
-            raise typer.BadParameter("--lang 必须是 auto、python 或 ts")
-        return language
+        aliases = {"ts": "ts", "typescript": "ts", "js": "js", "javascript": "js"}
+        if language not in aliases and language != "python":
+            raise typer.BadParameter("--lang 必须是 auto、python、ts 或 js")
+        return aliases.get(language, language)
 
-    has_tsconfig = (root / "tsconfig.json").is_file() or (
-        root / "jsconfig.json"
-    ).is_file()
-    has_pyproject = (root / "pyproject.toml").is_file()
-    if has_tsconfig and not has_pyproject:
+    if (root / "tsconfig.json").is_file():
         return "ts"
+    if (root / "jsconfig.json").is_file() or (root / "package.json").is_file():
+        if not (root / "pyproject.toml").is_file():
+            return "js"
+    has_pyproject = (root / "pyproject.toml").is_file()
+    if has_pyproject:
+        return "python"
     return "python"
 
 
@@ -95,11 +98,12 @@ def status_command(
     language = _resolve_language(root_path, lang)
 
     try:
-        if language == "ts":
+        if language in {"ts", "js"}:
             snapshot = TypeScriptStatusService(
                 root=root_path,
                 tsconfig=tsconfig,
                 ts_morph_from=ts_morph_from,
+                language=language,
             ).snapshot(include_tests=include_tests)
         else:
             app = make_app(root=root_path)

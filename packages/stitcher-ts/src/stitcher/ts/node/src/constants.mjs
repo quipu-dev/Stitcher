@@ -1,4 +1,4 @@
-export const CODE_EXT = /\.(tsx?|mts|cts|jsx?)$/i;
+export const CODE_EXT = /\.(tsx?|mts|cts|jsx?|mjs|cjs)$/i;
 export const DECLARATION_EXT = /\.d\.(ts|mts|cts)$/i;
 
 const ASSET_EXT =
@@ -45,7 +45,7 @@ export function isDeclarationFile(filePath) {
 }
 
 export function languageOf(filePath) {
-  return /\.(?:jsx?)$/i.test(filePath) ? 'javascript' : 'typescript';
+  return /\.(?:jsx?|mjs|cjs)$/i.test(filePath) ? 'javascript' : 'typescript';
 }
 
 export function isTestFile(filePath) {

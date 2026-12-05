@@ -33,9 +33,11 @@ TS_CAPABILITIES = [
 
 TS_UNSUPPORTED = [
     "dynamic_imports",
-    "require",
+    "dynamic_require",
     "export_equals",
     "project_references",
+    "jsdoc_type_edges",
+    "bundler_aliases",
 ]
 
 TS_SQLITE_SQL = """
@@ -50,7 +52,8 @@ CREATE TABLE files (
     lines INTEGER NOT NULL,
     is_test INTEGER NOT NULL,
     is_declaration INTEGER NOT NULL,
-    is_generated INTEGER NOT NULL
+    is_generated INTEGER NOT NULL,
+    module_kind TEXT
 );
 
 CREATE TABLE symbols (
@@ -223,7 +226,7 @@ def _write_sqlite(
     try:
         conn.executescript(TS_SQLITE_SQL)
         conn.executemany(
-            "INSERT INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO files VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
                     row["id"],
@@ -237,6 +240,7 @@ def _write_sqlite(
                     int(bool(row.get("is_test"))),
                     int(bool(row.get("is_declaration"))),
                     int(bool(row.get("is_generated"))),
+                    row.get("module_kind"),
                 )
                 for row in rows["files"]
             ],
@@ -393,13 +397,15 @@ def write_typescript_map(
 
     meta_path = source_dir / "meta.json"
     profile_options: Dict[str, Any] = {}
+    language = "typescript"
     if meta_path.is_file():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         profile_options = meta.get("profile_options") or {}
+        language = meta.get("language") or "typescript"
 
     envelope_kwargs: Dict[str, Any] = {
         "profile": TYPESCRIPT_PROFILE,
-        "language": "typescript",
+        "language": language,
         "capabilities": TS_CAPABILITIES,
         "unsupported": TS_UNSUPPORTED,
         "profile_options": profile_options,

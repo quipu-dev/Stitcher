@@ -43,6 +43,11 @@ def snapshot_from_dir(
     raw_files = _load(out_dir / "files.json")
     raw_symbols = _load(out_dir / "symbols.json")
     raw_refs = _load(out_dir / "references.json")
+    meta_path = out_dir / "meta.json"
+    language = "typescript"
+    if meta_path.is_file():
+        meta = _load(meta_path)
+        language = meta.get("language") or "typescript"
 
     test_paths = {
         item["path"] for item in raw_files if is_test_path(item["path"], "typescript")
@@ -60,7 +65,7 @@ def snapshot_from_dir(
         files.append(
             FileInfo(
                 path=item["path"],
-                language="typescript",
+                language=language,
                 bytes=int(item.get("bytes") or 0),
                 lines=int(item.get("lines") or 0),
                 is_test=item["path"] in test_paths,
@@ -122,7 +127,7 @@ def snapshot_from_dir(
     git_commit, git_dirty = _git_metadata(root)
     return StatusSnapshot(
         root=str(root),
-        language="typescript",
+        language=language,
         files=files,
         symbols=symbols,
         references=references,

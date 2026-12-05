@@ -292,3 +292,21 @@ def test_typescript_map_has_no_host_paths(tmp_path):
         text = path.read_text(encoding="utf-8")
         assert str(tmp_path) not in text
         assert "/home/" not in text
+
+
+def test_typescript_map_language_can_be_javascript(tmp_path):
+    source = _source_dir(tmp_path)
+    meta = json.loads((source / "meta.json").read_text())
+    meta["language"] = "javascript"
+    meta["profile_options"]["source_languages"] = ["javascript"]
+    (source / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    out = tmp_path / "map"
+    manifest = write_typescript_map(
+        root=tmp_path, source_dir=source, out_dir=out, output_format="both"
+    )
+
+    assert manifest.language == "javascript"
+    assert manifest.profile_options["source_languages"] == ["javascript"]
+    data = json.loads((out / "manifest.json").read_text())
+    assert data["language"] == "javascript"

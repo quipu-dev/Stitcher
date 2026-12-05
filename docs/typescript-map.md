@@ -1,16 +1,18 @@
-# TypeScript 地图与 AI 重构指南
+# TypeScript / JavaScript 地图与 AI 重构指南
 
-`stitcher-ts` 是 TypeScript 地图提供者，不是重构执行器。它把 tsconfig +
-ts-morph 的解析结果导出为 `stitcher.map.v1` 地图；变换由 AI 使用
-`ts-morph` / TypeScript Compiler API 完成。
+`stitcher-ts` 是 TypeScript / JavaScript 地图提供者，不是重构执行器。它把
+tsconfig / jsconfig / 合成配置 + ts-morph 的解析结果导出为
+`stitcher.map.v1` 地图；变换由 AI 使用 `ts-morph` / TypeScript Compiler
+API 完成。
 
-> 当前范围：单 `tsconfig.json`。项目引用、多 tsconfig、pnpm workspace
-> package boundary 属于后续阶段，已在 `unsupported` 中声明。
+> 当前范围：单项目配置。项目引用、多 tsconfig、pnpm workspace package
+> boundary 属于后续阶段，已在 `unsupported` 中声明。
 
 ## 1. 前置条件
 
 - Node.js 20+；
-- 目标仓库安装 `ts-morph`（Stitcher 不把它打进 Python wheel）：
+- 目标仓库安装 `ts-morph`（Stitcher 不把它打进 Python wheel）；纯 JavaScript
+  项目同样需要 `ts-morph`：
 
   ```bash
   pnpm add -D ts-morph
@@ -22,18 +24,25 @@ ts-morph 的解析结果导出为 `stitcher.map.v1` 地图；变换由 AI 使用
 ## 2. 导出地图
 
 ```bash
+# TypeScript
 stitcher map export --lang ts \
   --root <ts-repo> \
   --out .stitcher/map \
   --tsconfig tsconfig.json \
   --format both
+
+# JavaScript（可以没有 tsconfig）
+stitcher map export --lang js \
+  --root <js-repo> \
+  --out .stitcher/map \
+  --format both
 ```
 
 选项：
 
-- `--lang ts`：使用 TypeScript 地图提供者；
-- `--tsconfig`：入口 tsconfig；默认自动发现 `tsconfig.json` /
-  `jsconfig.json`；
+- `--lang ts|js`：选择 TypeScript 或 JavaScript 分析模式；
+- `--tsconfig`：入口 tsconfig / jsconfig；默认自动发现
+  `tsconfig.json` / `jsconfig.json`，都没有时使用合成配置；
 - `--ts-morph-from`：包含 `ts-morph` 的 package.json；
 - `--format both|sqlite|jsonl`；
 - `--out`：默认 `.stitcher/map`。
@@ -52,7 +61,38 @@ stitcher map export --lang ts \
     edges.jsonl
 ```
 
-## 3. manifest
+## 3. 配置发现
+
+按顺序：
+
+1. 显式 `--tsconfig`（也可以是 `jsconfig.json`）；
+2. 项目根 `tsconfig.json`；
+3. 项目根 `jsconfig.json`；
+4. 都没有 -> 合成默认配置。
+
+合成配置会根据 `package.json` 的 `"type"` 选择：
+
+- `"module"` -> ESM，`moduleResolution: bundler`；
+- 其他 / 无 -> CommonJS，`moduleResolution: node10`。
+
+无论哪种模式都会启用 `allowJs`、`checkJs: false`、`noEmit`、
+`resolveJsonModule`、`skipLibCheck`。
+
+`profile_options` 会记录：
+
+```json
+{
+  "config_source": "tsconfig | jsconfig | synthesized",
+  "allow_js": true,
+  "source_languages": ["javascript"],
+  "module_resolution": "bundler",
+  "tsconfig": null,
+  "base_url": null,
+  "paths": {}
+}
+```
+
+## 4. manifest
 
 ```json
 {
@@ -74,9 +114,11 @@ stitcher map export --lang ts \
   ],
   "unsupported": [
     "dynamic_imports",
-    "require",
+    "dynamic_require",
     "export_equals",
-    "project_references"
+    "project_references",
+    "jsdoc_type_edges",
+    "bundler_aliases"
   ],
   "counts": {
     "files": 0,
@@ -105,7 +147,7 @@ stitcher map export --lang ts \
 `schema` 是稳定信封；`profile` 是 TypeScript payload 的独立版本。
 `profile_options` 由 TypeScript profile 定义，其他语言不解释它。
 
-## 4. files
+## 5. files
 
 ```json
 {
@@ -119,16 +161,19 @@ stitcher map export --lang ts \
   "lines": 56,
   "is_test": false,
   "is_declaration": false,
-  "is_generated": false
+  "is_generated": false,
+  "module_kind": "esm"
 }
 ```
 
 - `module_fqn` 在 TypeScript profile 中是路径形态的模块标识；
 - `is_declaration` 标记 `.d.ts`；
 - `is_generated` 由 `@generated` / `DO NOT EDIT` 标记或生成目录/后缀判定；
-- `package` 取最近的 `package.json` name。
+- `package` 取最近的 `package.json` name；
+- `module_kind` 为 `esm` / `commonjs` / `null`，由 `.mjs`、`.cjs` 或最近的
+  `package.json` `"type"` 决定。
 
-## 5. symbols
+## 6. symbols
 
 ```json
 {
@@ -160,7 +205,7 @@ stitcher map export --lang ts \
 - `is_ambient` 标记 `declare` / `.d.ts`；
 - `is_declared` 标记仅声明实体（interface / type alias / ambient）。
 
-## 6. references
+## 7. references
 
 ```json
 {
@@ -213,7 +258,7 @@ stitcher map export --lang ts \
 | `asset` | CSS / JSON / `?raw` 等资源 |
 | `internal-not-loaded` | 属于内部项目，但目标未加载 |
 
-## 7. scopes
+## 8. scopes
 
 ```json
 {
@@ -239,7 +284,7 @@ scope 类型：`module` / `namespace` / `class` / `function` / `block` /
 - 参数、解构绑定、import 绑定、catch 变量都会进入 bindings；
 - 绑定到已索引符号时值为 SURI，否则为 `null`。
 
-## 8. edges
+## 9. edges
 
 核心边：
 
@@ -278,17 +323,50 @@ symbol:<fqn>
 asset:<specifier>
 ```
 
-## 9. 当前限制
+## 10. JavaScript 语义
+
+### 10.1 ESM
+
+- `import` / `export` / `export *` / `export { X as Y }`；
+- `import()` 动态导入会被收集，但标记在 `unsupported`；
+- `import.meta` 不产生绑定。
+
+### 10.2 CommonJS
+
+- `require('./x')` 记为 `kind: "require"`、`import_kind: "require"`、
+  `edge_kind: "imports"`；
+- `const { OldHelper } = require('./a')` 会为每个解构绑定生成导入引用；
+- `module.exports = { OldHelper }`、`module.exports.foo = foo`、
+  `exports.foo = foo` 会生成 `exports` 引用与边；
+- `exports = {...}` 是无效导出，标记 `unresolved`；
+- CJS module scope 会加入隐式绑定：
+  `require` / `module` / `exports` / `__filename` / `__dirname`。
+
+### 10.3 文件扩展
+
+支持 `.js`、`.jsx`、`.mjs`、`.cjs`、`.ts`、`.tsx`、`.mts`、`.cts`。
+
+### 10.4 限制
+
+- JSDoc 类型引用暂未生成 `type_ref` 边，已在 `unsupported` 写
+  `jsdoc_type_edges`；
+- bundler alias（vite/webpack）未在 tsconfig 中声明时不会解析，已在
+  `unsupported` 写 `bundler_aliases`；
+- prototype 动态赋值、`Object.defineProperty(exports, ...)` 等模式可能
+  标记为 `unresolved`。
+
+## 11. 当前限制
 
 - 单 `tsconfig.json`；
 - project references、多 tsconfig、pnpm workspace boundary 暂不解析；
 - `export =` / `import =` 部分支持，`export_equals` 在 `unsupported` 中；
-- 动态 `import()` / `require()` 会被收集为引用，但标记为 `unsupported`；
+- 动态 `import()` / 动态 `require()` 会被收集为引用，但标记为
+  `unsupported`；静态 `require('./x')` 正常解析；
 - `.d.ts` 默认保留并标记 `is_declaration`；
 - generated 文件默认保留并标记 `is_generated`；
 - ts-morph 不随 Stitcher 分发。
 
-## 10. AI 工作流
+## 12. AI 工作流
 
 ```text
 1. stitcher map export --lang ts
@@ -316,7 +394,7 @@ WHERE file_id = 'file:src/app.ts';
 
 > 示例只展示一种消费方式，不是稳定接口。
 
-## 11. 测试
+## 13. 测试
 
 Node 单元测试：
 

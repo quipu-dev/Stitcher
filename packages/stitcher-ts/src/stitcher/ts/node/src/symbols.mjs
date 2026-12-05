@@ -7,7 +7,7 @@ import {
   languageOf,
 } from './constants.mjs';
 
-const CODE_EXT_RE = /\.(tsx?|mts|cts|jsx?)$/i;
+const CODE_EXT_RE = /\.(tsx?|mts|cts|jsx?|mjs|cjs)$/i;
 
 function stripExtension(path) {
   return path.replace(CODE_EXT_RE, '');
@@ -23,6 +23,7 @@ export function collectSymbols({
   SyntaxKind,
   relOf,
   packageOf,
+  moduleKindOf,
 }) {
   const symbols = [];
   const files = [];
@@ -152,6 +153,7 @@ export function collectSymbols({
       is_test: isTestFile(relative),
       is_declaration: declaration,
       is_generated: isGeneratedFile(relative, text),
+      module_kind: moduleKindOf ? moduleKindOf(filePath) : null,
     });
 
     let moduleId = `ts://${relative}`;

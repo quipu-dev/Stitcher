@@ -5,8 +5,10 @@ import { performance } from 'node:perf_hooks';
 import { CODE_EXT } from './constants.mjs';
 import {
   createProject,
+  createProjectFromOptions,
   loadTsMorph,
   makeIsInternal,
+  makeModuleKindOf,
   makePackageOf,
   makeRel,
 } from './project.mjs';
@@ -22,6 +24,19 @@ function moduleResolutionName(ts, options) {
   const name = ts.ModuleResolutionKind?.[value];
   if (!name) return 'unknown';
   return String(name).toLowerCase();
+}
+
+function readPackageType(root) {
+  try {
+    const parsed = JSON.parse(
+      fs.readFileSync(path.join(root, 'package.json'), 'utf8'),
+    );
+    return parsed.type === 'module' || parsed.type === 'commonjs'
+      ? parsed.type
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function relativeOrNull(root, value) {
@@ -40,17 +55,44 @@ function relativeOrNull(root, value) {
  *
  * This is the single extraction path shared by `status.mjs` and `map.mjs`.
  */
-export function collectProject({ root, tsconfig, tsMorphFrom }) {
+export function collectProject({ root, tsconfig, tsMorphFrom, language = 'auto' }) {
   const started = performance.now();
   const loadStarted = performance.now();
   const tsMorph = loadTsMorph(path.resolve(tsMorphFrom));
   const { ts } = tsMorph;
-  const project = createProject(tsMorph, tsconfig);
+
+  let project;
+  let configSource = 'synthesized';
+  if (tsconfig) {
+    configSource = path.basename(tsconfig) === 'jsconfig.json' ? 'jsconfig' : 'tsconfig';
+    project = createProject(tsMorph, tsconfig, { allowJs: true });
+  } else {
+    const packageType = readPackageType(root);
+    const esm =
+      packageType === 'module' ||
+      language === 'ts' ||
+      language === 'typescript';
+    project = createProjectFromOptions(tsMorph, root, {
+      allowJs: true,
+      checkJs: false,
+      noEmit: true,
+      target: ts.ScriptTarget.ES2022,
+      module: esm ? ts.ModuleKind.ESNext : ts.ModuleKind.CommonJS,
+      moduleResolution: esm
+        ? ts.ModuleResolutionKind.Bundler
+        : ts.ModuleResolutionKind.Node10,
+      jsx: ts.JsxEmit.Preserve,
+      resolveJsonModule: true,
+      esModuleInterop: true,
+      skipLibCheck: true,
+    });
+  }
   const loadMs = performance.now() - loadStarted;
 
   const relOf = makeRel(root);
   const isInternal = makeIsInternal(root);
   const packageOf = makePackageOf(root);
+  const moduleKindOf = makeModuleKindOf(root);
   const fileIdOf = (relative) => `file:${relative}`;
 
   const allSourceFiles = project.getSourceFiles();
@@ -66,6 +108,7 @@ export function collectProject({ root, tsconfig, tsMorphFrom }) {
       SyntaxKind: tsMorph.SyntaxKind,
       relOf,
       packageOf,
+      moduleKindOf,
     });
   const symbolsMs = performance.now() - symbolsStarted;
 
@@ -78,6 +121,7 @@ export function collectProject({ root, tsconfig, tsMorphFrom }) {
     declToId,
     relOf,
     fileIdOf,
+    moduleKindOf,
   });
   for (const symbol of symbols) {
     symbol.scope_id =
@@ -110,12 +154,29 @@ export function collectProject({ root, tsconfig, tsMorphFrom }) {
   const edgesMs = performance.now() - edgesStarted;
 
   const options = project.getCompilerOptions();
+  const sourceLanguages = [
+    ...new Set(
+      files
+        .filter((file) => !file.is_declaration)
+        .map((file) => file.language),
+    ),
+  ].sort();
   const profileOptions = {
+    config_source: configSource,
+    allow_js: true,
+    source_languages: sourceLanguages,
     module_resolution: moduleResolutionName(ts, options),
-    tsconfig: relativeOrNull(root, tsconfig) || path.basename(tsconfig),
+    tsconfig: tsconfig
+      ? relativeOrNull(root, tsconfig) || path.basename(tsconfig)
+      : null,
     base_url: relativeOrNull(root, options.baseUrl),
     paths: options.paths || {},
   };
+  const mapLanguage = files.some(
+    (file) => file.language === 'typescript' && !file.is_declaration,
+  )
+    ? 'typescript'
+    : 'javascript';
 
   const moduleByResolution = {};
   for (const item of referenceResult.moduleSpecifiers.values()) {
@@ -168,6 +229,7 @@ export function collectProject({ root, tsconfig, tsMorphFrom }) {
       unresolved_call_top: referenceResult.unresolvedCallTop,
     },
     profile_options: profileOptions,
+    language: mapLanguage,
     timing: {
       load: loadMs,
       symbols: symbolsMs,

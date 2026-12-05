@@ -62,11 +62,11 @@ def _find_ts_morph_package(
     )
 
 
-def _find_tsconfig(root: Path, explicit: Optional[Path] = None) -> Path:
+def _find_config(root: Path, explicit: Optional[Path] = None) -> Optional[Path]:
     if explicit is not None:
         candidate = explicit.expanduser()
         if not candidate.is_file():
-            raise TypeScriptStatusError(f"tsconfig 不存在: {candidate}")
+            raise TypeScriptStatusError(f"项目配置不存在: {candidate}")
         return candidate.resolve()
 
     for name in ("tsconfig.json", "jsconfig.json"):
@@ -74,7 +74,14 @@ def _find_tsconfig(root: Path, explicit: Optional[Path] = None) -> Path:
         if candidate.is_file():
             return candidate.resolve()
 
-    raise TypeScriptStatusError(f"找不到 tsconfig.json: {root}")
+    return None
+
+
+def _find_tsconfig(root: Path, explicit: Optional[Path] = None) -> Path:
+    config = _find_config(root, explicit)
+    if config is None:
+        raise TypeScriptStatusError(f"找不到 tsconfig.json: {root}")
+    return config
 
 
 def _resolve_script(name: str = "status.mjs") -> Path:
@@ -91,6 +98,7 @@ class TypeScriptStatusService:
     root: Path
     tsconfig: Optional[Path] = None
     ts_morph_from: Optional[Path] = None
+    language: str = "auto"
     timeout: int = 120
 
     def snapshot(self, include_tests: bool = False) -> StatusSnapshot:
@@ -100,7 +108,7 @@ class TypeScriptStatusService:
 
         node = _node_binary()
         script = _resolve_script()
-        tsconfig = _find_tsconfig(root, self.tsconfig)
+        tsconfig = _find_config(root, self.tsconfig)
         ts_morph_from = _find_ts_morph_package(root, self.ts_morph_from)
 
         state_dir = root / ".stitcher"
@@ -118,11 +126,13 @@ class TypeScriptStatusService:
                     str(root),
                     "--out",
                     str(out_dir),
-                    "--tsconfig",
-                    str(tsconfig),
                     "--ts-morph-from",
                     str(ts_morph_from),
+                    "--lang",
+                    self.language,
                 ]
+                if tsconfig is not None:
+                    command.extend(["--tsconfig", str(tsconfig)])
                 try:
                     result = subprocess.run(
                         command,
@@ -160,7 +170,7 @@ class TypeScriptStatusService:
 
         node = _node_binary()
         script = _resolve_script("map.mjs")
-        tsconfig = _find_tsconfig(root, self.tsconfig)
+        tsconfig = _find_config(root, self.tsconfig)
         ts_morph_from = _find_ts_morph_package(root, self.ts_morph_from)
 
         state_dir = root / ".stitcher"
@@ -182,11 +192,13 @@ class TypeScriptStatusService:
                     str(root),
                     "--out",
                     str(source_dir),
-                    "--tsconfig",
-                    str(tsconfig),
                     "--ts-morph-from",
                     str(ts_morph_from),
+                    "--lang",
+                    self.language,
                 ]
+                if tsconfig is not None:
+                    command.extend(["--tsconfig", str(tsconfig)])
                 try:
                     result = subprocess.run(
                         command,

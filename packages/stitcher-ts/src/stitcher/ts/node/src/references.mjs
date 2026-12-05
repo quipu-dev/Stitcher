@@ -134,11 +134,10 @@ export function collectReferences({
     return null;
   };
 
-  const resolveNodeSymbol = (node, seen = new Set()) => {
-    if (!node) return null;
+  const resolveSymbol = (initial, seen = new Set()) => {
+    if (!initial) return null;
     try {
-      let symbol = node.getSymbol();
-      if (!symbol) return null;
+      let symbol = initial;
       if (symbol.isAlias && symbol.isAlias()) {
         try {
           symbol = symbol.getAliasedSymbol();
@@ -182,9 +181,18 @@ export function collectReferences({
         }
       }
     } catch {
-      // Unresolvable nodes degrade to null.
+      // Unresolvable symbols degrade to null.
     }
     return null;
+  };
+
+  const resolveNodeSymbol = (node, seen = new Set()) => {
+    if (!node) return null;
+    try {
+      return resolveSymbol(node.getSymbol(), seen);
+    } catch {
+      return null;
+    }
   };
 
   const exportMapCache = new Map();
@@ -198,6 +206,52 @@ export function collectReferences({
       }
     }
     return exportMapCache.get(filePath);
+  };
+
+  const resolveModuleSourceFile = (spec, fromFile) => {
+    if (!spec) return null;
+    try {
+      const resolved = ts.resolveModuleName(
+        spec,
+        fromFile,
+        project.getCompilerOptions(),
+        ts.sys,
+      ).resolvedModule;
+      if (!resolved) return null;
+      return project.getSourceFile(resolved.resolvedFileName) || null;
+    } catch {
+      return null;
+    }
+  };
+
+  const propertyNameOf = (node) => {
+    try {
+      if (Node.isPropertyAccessExpression(node)) return node.getName();
+      if (Node.isElementAccessExpression(node)) {
+        const argument = node.getArgumentExpression();
+        if (argument && Node.isStringLiteral(argument)) {
+          return argument.getLiteralValue();
+        }
+      }
+    } catch {
+      // Fall through.
+    }
+    return null;
+  };
+
+  const isModuleExports = (node) =>
+    Node.isPropertyAccessExpression(node) &&
+    Node.isIdentifier(node.getExpression()) &&
+    node.getExpression().getText() === 'module' &&
+    node.getName() === 'exports';
+
+  const isExportsMember = (node) => {
+    if (!Node.isPropertyAccessExpression(node)) return false;
+    const expression = node.getExpression();
+    if (Node.isIdentifier(expression) && expression.getText() === 'exports') {
+      return true;
+    }
+    return isModuleExports(expression);
   };
 
   const resolveImportName = (name, modSf, nameNode) => {
@@ -238,7 +292,11 @@ export function collectReferences({
       module_specifier_range: moduleRange,
       imported_name: opts.imported ?? null,
       local_name:
-        opts.local ?? (Node.isIdentifier(node) ? node.getText() : null),
+        opts.local !== undefined
+          ? opts.local
+          : Node.isIdentifier(node)
+            ? node.getText()
+            : null,
       import_kind: opts.importKind ?? null,
       is_type_only: !!opts.typeOnly,
       is_relative: opts.isRelative ?? (module ? isRelativeSpecifier(module) : false),
@@ -263,6 +321,25 @@ export function collectReferences({
     else if (resolution === 'unresolved' || resolution === 'internal-not-loaded') {
       importBindings.unresolved++;
     } else importBindings.external++;
+  };
+
+  const requireCallOf = (node) => {
+    if (!Node.isCallExpression(node)) return null;
+    const expression = node.getExpression();
+    const text = expression.getText();
+    const isRequire = text === 'require';
+    const isDynamic = expression.getKind() === SyntaxKind.ImportKeyword;
+    if (!isRequire && !isDynamic) return null;
+    const argument = node.getArguments()[0];
+    let spec = null;
+    try {
+      if (argument && Node.isStringLiteral(argument)) {
+        spec = argument.getLiteralValue();
+      }
+    } catch {
+      // Keep unresolved.
+    }
+    return { spec, argument, isRequire, isDynamic };
   };
 
   const noteUnresolved = (kind, name, resolution, sf, node) => {
@@ -356,6 +433,41 @@ export function collectReferences({
             local: namespace.getText(),
             importKind: declaration.isTypeOnly() ? 'type_only' : 'namespace',
             typeOnly: declaration.isTypeOnly(),
+            resolution,
+            target,
+          });
+        }
+      }
+
+      for (const declaration of sf.getDescendantsOfKind(
+        SyntaxKind.VariableDeclaration,
+      )) {
+        const initializer = declaration.getInitializer?.();
+        const call = requireCallOf(initializer);
+        if (!call) continue;
+        const nameNode = declaration.getNameNode();
+        if (!Node.isObjectBindingPattern(nameNode)) continue;
+        const modSf = resolveModuleSourceFile(call.spec, sf.getFilePath());
+        const resolution = call.spec
+          ? classifyModule(call.spec, modSf, sf.getFilePath(), {
+              project,
+              ts,
+              isInternal,
+            })
+          : 'unresolved';
+        for (const element of nameNode.getElements()) {
+          if (!Node.isBindingElement(element)) continue;
+          const propertyNode = element.getPropertyNameNode?.() || element.getNameNode();
+          const imported = propertyNode.getText().replace(/^['"]|['"]$/g, '');
+          const local = element.getName();
+          const target = resolveImportName(imported, modSf, propertyNode);
+          addRef('import', propertyNode, {
+            module: call.spec,
+            moduleNode: call.argument,
+            imported,
+            local,
+            importKind: 'require',
+            edgeKind: 'imports',
             resolution,
             target,
           });
@@ -469,6 +581,62 @@ export function collectReferences({
         });
       }
 
+      const addCommonJsExport = (valueNode, exportedName) => {
+        if (!valueNode || !exportedName) return;
+        if (Node.isObjectLiteralExpression(valueNode)) {
+          for (const property of valueNode.getProperties()) {
+            if (Node.isPropertyAssignment(property)) {
+              const nameNode = property.getNameNode();
+              const name = nameNode.getText().replace(/^['"]|['"]$/g, '');
+              addCommonJsExport(property.getInitializer(), name);
+            } else if (Node.isShorthandPropertyAssignment(property)) {
+              const name = property.getName();
+              const target =
+                resolveNodeSymbol(property.getNameNode()) ||
+                resolveSymbol(property.getValueSymbol?.());
+              addRef('export', property.getNameNode(), {
+                module: null,
+                imported: name,
+                local: name,
+                resolution: target ? 'internal' : 'unresolved',
+                target,
+                edgeKind: 'exports',
+              });
+            }
+          }
+          return;
+        }
+        const { target, resolution } = classifyTarget(valueNode);
+        addRef('export', valueNode, {
+          module: null,
+          imported: exportedName,
+          local: valueNode.getText(),
+          resolution: target ? 'internal' : resolution,
+          target,
+          edgeKind: 'exports',
+        });
+      };
+
+      for (const node of sf.getDescendantsOfKind(SyntaxKind.BinaryExpression)) {
+        if (node.getOperatorToken().getText() !== '=') continue;
+        const left = node.getLeft();
+        const right = node.getRight();
+        if (isModuleExports(left)) {
+          addCommonJsExport(right, 'default');
+        } else if (isExportsMember(left)) {
+          const name = propertyNameOf(left);
+          if (name) addCommonJsExport(right, name);
+        } else if (Node.isIdentifier(left) && left.getText() === 'exports') {
+          addRef('export', left, {
+            module: null,
+            imported: 'default',
+            resolution: 'unresolved',
+            target: null,
+            edgeKind: 'exports',
+          });
+        }
+      }
+
       const jsxNodes = [
         ...sf.getDescendantsOfKind(SyntaxKind.JsxOpeningElement),
         ...sf.getDescendantsOfKind(SyntaxKind.JsxSelfClosingElement),
@@ -524,17 +692,23 @@ export function collectReferences({
           } catch {
             // Keep unresolved.
           }
+          const modSf = resolveModuleSourceFile(spec, sf.getFilePath());
+          const resolution = spec
+            ? classifyModule(spec, modSf, sf.getFilePath(), {
+                project,
+                ts,
+                isInternal,
+              })
+            : 'unresolved';
           addRef('require', node, {
             module: spec,
             moduleNode: argument,
-            resolution: spec
-              ? classifyModule(spec, null, sf.getFilePath(), {
-                  project,
-                  ts,
-                  isInternal,
-                })
-              : 'unresolved',
-            target: null,
+            local: null,
+            imported: null,
+            importKind: 'require',
+            edgeKind: 'imports',
+            resolution,
+            target: modSf ? moduleIdByFile.get(modSf.getFilePath()) : null,
           });
           continue;
         }
@@ -548,17 +722,23 @@ export function collectReferences({
           } catch {
             // Keep unresolved.
           }
+          const modSf = resolveModuleSourceFile(spec, sf.getFilePath());
+          const resolution = spec
+            ? classifyModule(spec, modSf, sf.getFilePath(), {
+                project,
+                ts,
+                isInternal,
+              })
+            : 'unresolved';
           addRef('dynamic_import', node, {
             module: spec,
             moduleNode: argument,
-            resolution: spec
-              ? classifyModule(spec, null, sf.getFilePath(), {
-                  project,
-                  ts,
-                  isInternal,
-                })
-              : 'unresolved',
-            target: null,
+            local: null,
+            imported: null,
+            importKind: 'dynamic',
+            edgeKind: 'imports',
+            resolution,
+            target: modSf ? moduleIdByFile.get(modSf.getFilePath()) : null,
           });
           continue;
         }

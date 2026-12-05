@@ -39,9 +39,20 @@ function main() {
 
   const root = path.resolve(args.root);
   const out = path.resolve(args.out);
-  const tsconfig = path.resolve(args.tsconfig || path.join(root, 'tsconfig.json'));
-  if (!fs.existsSync(tsconfig)) {
-    throw new Error(`tsconfig not found: ${tsconfig}`);
+  let tsconfig = null;
+  if (args.tsconfig) {
+    tsconfig = path.resolve(args.tsconfig);
+    if (!fs.existsSync(tsconfig)) {
+      throw new Error(`tsconfig not found: ${tsconfig}`);
+    }
+  } else {
+    for (const name of ['tsconfig.json', 'jsconfig.json']) {
+      const candidate = path.join(root, name);
+      if (fs.existsSync(candidate)) {
+        tsconfig = candidate;
+        break;
+      }
+    }
   }
   fs.mkdirSync(out, { recursive: true });
 
@@ -49,6 +60,7 @@ function main() {
     root,
     tsconfig,
     tsMorphFrom: path.resolve(args['ts-morph-from']),
+    language: args.lang || 'auto',
   });
 
   const exportsDir = path.join(out, 'exports');
@@ -58,6 +70,7 @@ function main() {
   }
   writeJson(path.join(out, 'meta.json'), {
     profile_options: result.profile_options,
+    language: result.language,
     counts: {
       files: result.stats.files,
       symbols: result.stats.symbols,
