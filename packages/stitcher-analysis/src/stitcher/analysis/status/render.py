@@ -27,6 +27,9 @@ def to_markdown(report: StatusReport) -> str:
         "",
         f"- 语言：`{report.language}`",
         f"- 生成时间：{report.generated_at}",
+        f"- 工具版本：`{report.tool_version}`",
+        f"- Commit：`{report.git_commit or 'unknown'}`"
+        f"（{'dirty' if report.git_dirty else 'clean' if report.git_dirty is False else 'unknown'}）",
         f"- Schema：`{report.schema}`",
         "",
         "## 概览",

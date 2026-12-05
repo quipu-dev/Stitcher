@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -33,6 +34,25 @@ def is_test_path(path: str, language: str) -> bool:
         or ".spec." in normalized
         or name.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx"))
     )
+
+
+def _git_metadata(root: Path) -> tuple[str | None, bool | None]:
+    try:
+        commit = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        status = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        return (commit or None, bool(status.strip()))
+    except (OSError, subprocess.CalledProcessError):
+        return (None, None)
 
 
 def _line_count(path: Path) -> int:
@@ -159,6 +179,7 @@ def snapshot_from_index(
             )
         )
 
+    git_commit, git_dirty = _git_metadata(root)
     return StatusSnapshot(
         root=str(root),
         language="python",
@@ -166,6 +187,8 @@ def snapshot_from_index(
         symbols=symbols,
         references=references,
         type_split=any(r.edge_kind == "type" for r in references),
+        git_commit=git_commit,
+        git_dirty=git_dirty,
         all_file_count=len(all_code_files),
         all_reference_count=len(all_code_refs),
         test_file_count=len(test_paths),
@@ -250,6 +273,7 @@ def snapshot_from_ts_dir(
             )
         )
 
+    git_commit, git_dirty = _git_metadata(root)
     return StatusSnapshot(
         root=str(root),
         language="typescript",
@@ -257,6 +281,8 @@ def snapshot_from_ts_dir(
         symbols=symbols,
         references=references,
         type_split=True,
+        git_commit=git_commit,
+        git_dirty=git_dirty,
         all_file_count=len(raw_files),
         all_reference_count=len(raw_refs),
         test_file_count=len(test_paths),

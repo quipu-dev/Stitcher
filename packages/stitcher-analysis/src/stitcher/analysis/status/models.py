@@ -46,6 +46,8 @@ class StatusSnapshot:
     symbols: list[SymbolInfo]
     references: list[ReferenceInfo]
     type_split: bool = False
+    git_commit: str | None = None
+    git_dirty: bool | None = None
     all_file_count: int = 0
     all_reference_count: int = 0
     test_file_count: int = 0
@@ -96,6 +98,9 @@ class StatusReport:
     summary: dict[str, Any]
     findings: list[Finding]
     metrics: dict[str, Any]
+    git_commit: str | None = None
+    git_dirty: bool | None = None
+    tool_version: str = "0.1.0"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -103,6 +108,11 @@ class StatusReport:
             "workspace": self.workspace,
             "language": self.language,
             "generated_at": self.generated_at,
+            "tool_version": self.tool_version,
+            "git": {
+                "commit": self.git_commit,
+                "dirty": self.git_dirty,
+            },
             "summary": self.summary,
             "findings": [f.to_dict() for f in self.findings],
             "metrics": self.metrics,

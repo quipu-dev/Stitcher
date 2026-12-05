@@ -208,3 +208,6 @@ __marimo__/
 
 # T0 spike generated output
 scripts/spikes/t0_ts_map/out/
+
+# Generated status reports (ephemeral)
+reports/

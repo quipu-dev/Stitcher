@@ -115,39 +115,20 @@ graph LR
 -   `stitcher inject`
     “撤销”操作。此命令将所有 `.stitcher.yaml` 文件中的文档注入回您的 `.py` 源文件中。如果您想停止使用 Stitcher，此功能会很有帮助。
 
+-   `stitcher status`
+    分析工作区并输出 JSON 或 Markdown 状态报告。
+
+报告是生成物：它们只描述某一个 commit，并会随代码变化而过期。报告不进入版本库；`reports/` 已被 gitignore。
+
 ## 配置
 
 Stitcher 通过 `pyproject.toml` 文件中的 `[tool.stitcher]` 部分进行配置。
 
-它支持多个目标 (target)，非常适合包含不同包的 monorepo。
-
-**本项目的 `pyproject.toml` 示例：**
+**最小示例：**
 
 ```toml
-[tool.stitcher.targets.stitcher]
-# 为 'stitcher' 包组扫描的路径
-scan_paths = [
-    "packages/stitcher-spec/src",
-    "packages/stitcher-common/src",
-    "packages/stitcher-scanner/src",
-    "packages/stitcher-io/src",
-    "packages/stitcher-config/src",
-    "packages/stitcher-application/src",
-    "packages/stitcher-cli/src",
-    "packages/stitcher-test-utils/src",
-]
-# 将存根生成到一个专用的 PEP 561 存根包中
-stub_package = "packages/stitcher-stubs"
-
-[tool.stitcher.targets.needle]
-# 为 'needle' 包组扫描的路径
-scan_paths = [
-    "packages/pyneedle-spec/src",
-    "packages/pyneedle-pointer/src",
-    "packages/pyneedle-nexus/src",
-    "packages/pyneedle/src",
-]
-stub_package = "packages/needle-stubs"
+[tool.stitcher]
+scan_paths = ["src"]
 ```
 
 **关键配置选项：**

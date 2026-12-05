@@ -115,39 +115,20 @@ All commands are run from the root of your project (where `pyproject.toml` is lo
 -   `stitcher inject`
     The "undo" operation. This command injects the documentation from all `.stitcher.yaml` files back into your `.py` source files. This is useful if you want to stop using Stitcher.
 
+-   `stitcher status`
+    Analyzes the workspace and writes a JSON or Markdown report.
+
+Reports are generated artifacts: they describe one commit and become stale. They are not committed; `reports/` is gitignored.
+
 ## Configuration
 
 Stitcher is configured via the `[tool.stitcher]` section in your `pyproject.toml` file.
 
-It supports multiple targets, which is perfect for monorepos containing different packages.
-
-**Example from this project's `pyproject.toml`:**
+**Minimal example:**
 
 ```toml
-[tool.stitcher.targets.stitcher]
-# Paths to scan for the 'stitcher' package group
-scan_paths = [
-    "packages/stitcher-spec/src",
-    "packages/stitcher-common/src",
-    "packages/stitcher-scanner/src",
-    "packages/stitcher-io/src",
-    "packages/stitcher-config/src",
-    "packages/stitcher-application/src",
-    "packages/stitcher-cli/src",
-    "packages/stitcher-test-utils/src",
-]
-# Generate stubs into a dedicated PEP 561 stub package
-stub_package = "packages/stitcher-stubs"
-
-[tool.stitcher.targets.needle]
-# Paths to scan for the 'needle' package group
-scan_paths = [
-    "packages/pyneedle-spec/src",
-    "packages/pyneedle-pointer/src",
-    "packages/pyneedle-nexus/src",
-    "packages/pyneedle/src",
-]
-stub_package = "packages/needle-stubs"
+[tool.stitcher]
+scan_paths = ["src"]
 ```
 
 **Key Configuration Options:**

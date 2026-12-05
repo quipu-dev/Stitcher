@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Iterable
 
@@ -62,6 +63,13 @@ def _cycles(graph: nx.DiGraph) -> list[list[str]]:
 
 def _finding_id(rule: str, subject: str) -> str:
     return f"{rule}:{subject}"
+
+
+def _tool_version() -> str:
+    try:
+        return version("stitcher-cli")
+    except PackageNotFoundError:
+        return "0.1.0"
 
 
 def _severity_rank(severity: str) -> int:
@@ -440,4 +448,7 @@ def analyze(snapshot: StatusSnapshot) -> StatusReport:
         summary=summary,
         findings=findings,
         metrics=metrics,
+        git_commit=snapshot.git_commit,
+        git_dirty=snapshot.git_dirty,
+        tool_version=_tool_version(),
     )
