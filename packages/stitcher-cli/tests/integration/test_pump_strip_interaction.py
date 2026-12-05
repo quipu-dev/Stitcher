@@ -1,12 +1,11 @@
 from typer.testing import CliRunner
 from stitcher.cli.main import app
-from stitcher.test_utils import WorkspaceFactory, SpyBus
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI
 from unittest.mock import MagicMock
 from stitcher.cli.handlers import TyperInteractionHandler
 
 
-def test_pump_prompts_for_strip_when_redundant(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_pump_prompts_for_strip_when_redundant(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that when 'pump' extracts docstrings (making source docs redundant),
     it prompts the user to strip them, and performs the strip if confirmed.
@@ -44,7 +43,7 @@ def func():
 
     # 2. Act
     # Run pump without --strip, but provide 'y' to the potential prompt
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         # We need to change cwd so the CLI picks up the pyproject.toml
         monkeypatch.chdir(project_root)
         result = runner.invoke(app, ["pump"], input="y\n")
@@ -54,9 +53,9 @@ def func():
 
     # Critical Assertion:
     # If the prompt appeared and worked, 'run_strip' should have been called,
-    # and it should have emitted a success message via the bus.
+    # and it should have emitted a success message via the ui.
     # If this fails, it means the CLI never prompted or never executed the strip.
-    spy_bus.assert_id_called(L.strip.run.complete, level="success")
+    spy_bus.assert_id_called("strip.run.complete", level="success")
 
     # Verify physical file content (docstring should be gone)
     content = (project_root / "src/main.py").read_text()
@@ -64,7 +63,7 @@ def func():
     assert "pass" in content
 
 
-def test_pump_with_strip_flag_executes_strip(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_pump_with_strip_flag_executes_strip(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that 'pump --strip' directly triggers a strip operation and
     emits the correct completion signal. This test bypasses interactive prompts.
@@ -88,7 +87,7 @@ def func():
     runner = CliRunner()
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         monkeypatch.chdir(project_root)
         result = runner.invoke(app, ["pump", "--strip"])
 
@@ -96,7 +95,7 @@ def func():
     assert result.exit_code == 0, f"CLI command failed: {result.stdout}"
 
     # Assert that the strip operation was completed
-    spy_bus.assert_id_called(L.strip.run.complete, level="success")
+    spy_bus.assert_id_called("strip.run.complete", level="success")
 
     # Verify physical file content
     content = (project_root / "src/main.py").read_text()

@@ -1,7 +1,6 @@
 from unittest.mock import PropertyMock, MagicMock
 
 import pytest
-from needle.pointer import L
 from typing import Any
 
 from stitcher.analysis.engines.pump import PumpEngine, create_pump_engine
@@ -86,7 +85,7 @@ def test_engine_detects_conflict_when_summaries_differ(
     conflict = conflicts[0]
     assert conflict.fqn == "func"
     assert conflict.file_path == "src/main.py"
-    assert conflict.violation_type == L.check.issue.conflict
+    assert conflict.violation_type == "check.issue.conflict"
     assert conflict.doc_diff == "diff content"
     mock_differ.generate_text_diff.assert_called_once_with(
         "YAML Doc", "Code Doc", "yaml", "code"

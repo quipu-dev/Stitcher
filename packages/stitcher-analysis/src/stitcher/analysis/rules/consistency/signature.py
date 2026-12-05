@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import List
 
-from needle.pointer import L
 from stitcher.spec import DifferProtocol
 from stitcher.analysis.protocols import AnalysisSubject
 from stitcher.analysis.schema import Violation
@@ -39,7 +38,7 @@ class SignatureRule(AnalysisRule):
             if code_matches and not yaml_matches:
                 violations.append(
                     Violation(
-                        kind=L.check.state.doc_updated,
+                        kind="check.state.doc_updated",
                         fqn=fqn,
                     )
                 )
@@ -56,9 +55,9 @@ class SignatureRule(AnalysisRule):
                 # If YAML hasn't changed, it's just drift.
                 # If YAML ALSO changed, it's co-evolution (ambiguous intent).
                 kind = (
-                    L.check.state.signature_drift
+                    "check.state.signature_drift"
                     if yaml_matches
-                    else L.check.state.co_evolution
+                    else "check.state.co_evolution"
                 )
 
                 violations.append(

@@ -1,7 +1,8 @@
 import typer
-from needle.spec import RendererProtocol as Renderer
 from enum import Enum
 from typing import Any
+
+from stitcher.common.ui import Renderer
 
 
 class LogLevel(str, Enum):

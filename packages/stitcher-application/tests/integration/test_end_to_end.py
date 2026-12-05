@@ -2,12 +2,11 @@ import sys
 
 from stitcher.test_utils import create_test_app
 from stitcher.workspace import StitcherConfig
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 from stitcher.common.transaction import TransactionManager
 
 
-def test_app_scan_and_generate_single_file(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_app_scan_and_generate_single_file(tmp_path, monkeypatch, spy_bus: SpyUI):
     factory = WorkspaceFactory(tmp_path)
     project_root = factory.with_source(
         "greet.py",
@@ -21,14 +20,14 @@ def test_app_scan_and_generate_single_file(tmp_path, monkeypatch, spy_bus: SpyBu
     app = create_test_app(root_path=project_root)
     tm = TransactionManager(root_path=project_root)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         # Directly call the service's generate method to test generation logic in isolation.
         source_file = project_root / "greet.py"
         module = app.scanner.scan_files([source_file])[0]
         app.stubgen_service.generate([module], StitcherConfig(), tm)
         tm.commit()
 
-    spy_bus.assert_id_called(L.generate.file.success, level="success")
+    spy_bus.assert_id_called("generate.file.success", level="success")
 
     error_messages = [m for m in spy_bus.get_messages() if m["level"] == "error"]
     assert not error_messages, f"Found unexpected error messages: {error_messages}"
@@ -36,7 +35,7 @@ def test_app_scan_and_generate_single_file(tmp_path, monkeypatch, spy_bus: SpyBu
     assert (project_root / "greet.pyi").exists()
 
 
-def test_app_run_from_config_with_source_files(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_app_run_from_config_with_source_files(tmp_path, monkeypatch, spy_bus: SpyUI):
     # Recreating the structure previously held in tests/fixtures/sample_project
     factory = WorkspaceFactory(tmp_path)
     project_root = (
@@ -64,18 +63,18 @@ def test_app_run_from_config_with_source_files(tmp_path, monkeypatch, spy_bus: S
 
     app = create_test_app(root_path=project_root)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_from_config()
 
-    spy_bus.assert_id_called(L.generate.file.success, level="success")
-    spy_bus.assert_id_called(L.generate.run.complete, level="success")
+    spy_bus.assert_id_called("generate.file.success", level="success")
+    spy_bus.assert_id_called("generate.run.complete", level="success")
 
     success_messages = [m for m in spy_bus.get_messages() if m["level"] == "success"]
     # 2 files generated (main.py, helpers.py), 1 run complete message
     assert len(success_messages) == 4
 
 
-def test_app_run_multi_target(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_app_run_multi_target(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that StitcherApp correctly handles multiple targets defined in pyproject.toml.
     """
@@ -112,7 +111,7 @@ stub_path = "typings/pkg_b"
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_from_config()
 
     # 3. Assert
@@ -126,18 +125,18 @@ stub_path = "typings/pkg_b"
     # We expect "Processing target: ..." messages
     messages = spy_bus.get_messages()
     processing_msgs = [
-        m for m in messages if m["id"] == str(L.generate.target.processing)
+        m for m in messages if m["id"] == str("generate.target.processing")
     ]
     assert len(processing_msgs) == 2
 
     target_names = {m["params"]["name"] for m in processing_msgs}
     assert target_names == {"pkg_a", "pkg_b"}
 
-    spy_bus.assert_id_called(L.generate.run.complete, level="success")
+    spy_bus.assert_id_called("generate.run.complete", level="success")
 
 
 def test_app_generates_stubs_for_plugins_and_sources(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     # 1. Arrange: Setup a workspace with both source code and a plugin definition
     factory = WorkspaceFactory(tmp_path)
@@ -168,7 +167,7 @@ def test_app_generates_stubs_for_plugins_and_sources(
         app = create_test_app(root_path=project_root)
 
         # 2. Act
-        with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+        with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
             app.run_from_config()
 
         # 3. Assert
@@ -179,8 +178,8 @@ def test_app_generates_stubs_for_plugins_and_sources(
         assert (project_root / "dynamic" / "__init__.pyi").exists()
 
         # Assert bus messages
-        spy_bus.assert_id_called(L.generate.file.success, level="success")
-        spy_bus.assert_id_called(L.generate.run.complete, level="success")
+        spy_bus.assert_id_called("generate.file.success", level="success")
+        spy_bus.assert_id_called("generate.run.complete", level="success")
 
         success_messages = [
             m for m in spy_bus.get_messages() if m["level"] == "success"

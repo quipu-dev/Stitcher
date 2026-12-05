@@ -2,8 +2,7 @@ from typer.testing import CliRunner
 from textwrap import dedent
 
 from stitcher.cli.main import app
-from stitcher.test_utils import WorkspaceFactory, SpyBus
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI
 
 runner = CliRunner()
 
@@ -75,7 +74,7 @@ def test_pump_update_preserves_fidelity(tmp_path, monkeypatch):
 
 
 def test_check_does_not_reformat_file_on_success(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that a successful `check` run does NOT reformat or reorder
@@ -133,7 +132,7 @@ def test_check_does_not_reformat_file_on_success(
     assert check_result.exit_code == 0, check_result.stdout
 
     # Assert that the check reported true success (no warnings)
-    spy_bus.assert_id_called(L.check.run.success)
+    spy_bus.assert_id_called("check.run.success")
 
     # The critical assertion: the file content must not have changed.
     content_after = yaml_path.read_text()

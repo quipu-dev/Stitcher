@@ -1,13 +1,12 @@
 from typer.testing import CliRunner
 
 from stitcher.cli.main import app
-from stitcher.test_utils import WorkspaceFactory, SpyBus
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI
 
 runner = CliRunner()
 
 
-def test_refactor_apply_e2e(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_refactor_apply_e2e(tmp_path, monkeypatch, spy_bus: SpyUI):
     # 1. Arrange: Create a project and a migration script
     factory = WorkspaceFactory(tmp_path)
     # Project with a symbol to be renamed
@@ -30,7 +29,7 @@ def upgrade(spec: MigrationSpec):
 
     # 2. Act
     monkeypatch.chdir(tmp_path)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = runner.invoke(
             app,
             ["refactor", "apply", str(migration_script), "--yes"],
@@ -39,7 +38,7 @@ def upgrade(spec: MigrationSpec):
 
     # 3. Assert
     assert result.exit_code == 0, result.stdout
-    spy_bus.assert_id_called(L.refactor.run.success)
+    spy_bus.assert_id_called("refactor.run.success")
 
     # Verify file changes
     core_py = tmp_path / "src/mypkg/core.py"
@@ -48,7 +47,7 @@ def upgrade(spec: MigrationSpec):
     assert "from mypkg.core import New" in app_py.read_text()
 
 
-def test_refactor_apply_dry_run(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_refactor_apply_dry_run(tmp_path, monkeypatch, spy_bus: SpyUI):
     # 1. Arrange
     factory = WorkspaceFactory(tmp_path)
     (
@@ -69,7 +68,7 @@ def upgrade(spec: MigrationSpec):
 
     # 2. Act
     monkeypatch.chdir(tmp_path)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = runner.invoke(
             app,
             ["refactor", "apply", str(migration_script), "--dry-run"],
@@ -78,10 +77,10 @@ def upgrade(spec: MigrationSpec):
 
     # 3. Assert
     assert result.exit_code == 0, result.stdout
-    spy_bus.assert_id_called(L.refactor.run.preview_header)
+    spy_bus.assert_id_called("refactor.run.preview_header")
 
     # Assert success message was NOT called
-    success_id = str(L.refactor.run.success)
+    success_id = str("refactor.run.success")
     called_ids = [msg["id"] for msg in spy_bus.get_messages()]
     assert success_id not in called_ids
 

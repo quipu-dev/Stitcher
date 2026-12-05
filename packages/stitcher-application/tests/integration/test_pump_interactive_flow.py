@@ -3,8 +3,7 @@ from typing import List
 from stitcher.test_utils import create_test_app
 from stitcher.spec.interaction import InteractionHandler, InteractionContext
 from stitcher.spec import ResolutionAction
-from stitcher.test_utils import WorkspaceFactory, SpyBus
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI
 
 
 class MockResolutionHandler(InteractionHandler):
@@ -37,7 +36,7 @@ def conflicting_workspace(tmp_path):
 
 
 def test_pump_interactive_overwrite(
-    spy_bus: SpyBus, conflicting_workspace, monkeypatch
+    spy_bus: SpyUI, conflicting_workspace, monkeypatch
 ):
     """
     Verify that choosing [F]orce-hydrate (HYDRATE_OVERWRITE) correctly
@@ -48,14 +47,14 @@ def test_pump_interactive_overwrite(
     app = create_test_app(root_path=conflicting_workspace, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = app.run_pump()
 
     # 3. Assert
     assert result.success is True, (
         "Pumping should succeed after interactive resolution."
     )
-    spy_bus.assert_id_called(L.pump.file.success, level="success")
+    spy_bus.assert_id_called("pump.file.success", level="success")
 
     # Verify file content was updated
     doc_file = conflicting_workspace / "src/app.stitcher.yaml"
@@ -65,7 +64,7 @@ def test_pump_interactive_overwrite(
 
 
 def test_pump_interactive_reconcile(
-    conflicting_workspace, monkeypatch, spy_bus: SpyBus
+    conflicting_workspace, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verify that choosing [R]econcile (HYDRATE_KEEP_EXISTING) preserves
@@ -76,13 +75,13 @@ def test_pump_interactive_reconcile(
     app = create_test_app(root_path=conflicting_workspace, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = app.run_pump()
 
     # 3. Assert
     assert result.success is True
-    spy_bus.assert_id_called(L.pump.info.reconciled, level="info")
-    spy_bus.assert_id_called(L.pump.run.no_changes, level="info")
+    spy_bus.assert_id_called("pump.info.reconciled", level="info")
+    spy_bus.assert_id_called("pump.run.no_changes", level="info")
 
     # Verify file content was NOT changed
     doc_file = conflicting_workspace / "src/app.stitcher.yaml"
@@ -92,7 +91,7 @@ def test_pump_interactive_reconcile(
 
 
 def test_pump_interactive_skip_leads_to_failure(
-    conflicting_workspace, monkeypatch, spy_bus: SpyBus
+    conflicting_workspace, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verify that choosing [S]kip leaves the conflict unresolved and causes
@@ -103,13 +102,13 @@ def test_pump_interactive_skip_leads_to_failure(
     app = create_test_app(root_path=conflicting_workspace, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = app.run_pump()
 
     # 3. Assert
     assert result.success is False, "Pumping should fail if conflicts are skipped."
-    spy_bus.assert_id_called(L.pump.error.conflict, level="error")
-    spy_bus.assert_id_called(L.pump.run.conflict, level="error")
+    spy_bus.assert_id_called("pump.error.conflict", level="error")
+    spy_bus.assert_id_called("pump.run.conflict", level="error")
 
     # Verify file content was NOT changed
     doc_file = conflicting_workspace / "src/app.stitcher.yaml"
@@ -118,7 +117,7 @@ def test_pump_interactive_skip_leads_to_failure(
 
 
 def test_pump_interactive_abort_stops_process(
-    conflicting_workspace, monkeypatch, spy_bus: SpyBus
+    conflicting_workspace, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verify that choosing [A]bort stops the pumping and fails the command.
@@ -128,13 +127,13 @@ def test_pump_interactive_abort_stops_process(
     app = create_test_app(root_path=conflicting_workspace, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = app.run_pump()
 
     # 3. Assert
     assert result.success is False
     # Assert that the correct semantic 'aborted' message was sent.
-    spy_bus.assert_id_called(L.pump.run.aborted, level="error")
+    spy_bus.assert_id_called("pump.run.aborted", level="error")
 
     # Verify file content was NOT changed
     doc_file = conflicting_workspace / "src/app.stitcher.yaml"

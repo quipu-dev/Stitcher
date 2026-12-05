@@ -17,7 +17,6 @@ from stitcher.workspace import Workspace
 from stitcher.common.transaction import TransactionManager
 from stitcher.spec.interaction import InteractionContext
 from stitcher.analysis.schema import FileCheckResult as AnalysisResult, Violation
-from needle.pointer import L
 
 
 def test_check_runner_orchestrates_analysis_and_resolution(mocker):
@@ -49,7 +48,7 @@ def test_check_runner_orchestrates_analysis_and_resolution(mocker):
     mock_analysis_result = AnalysisResult(
         path="src/main.py",
         violations=[
-            Violation(kind=L.check.state.signature_drift, fqn="func", context={})
+            Violation(kind="check.state.signature_drift", fqn="func", context={})
         ],
     )
     mock_engine.analyze.return_value = mock_analysis_result
@@ -81,12 +80,12 @@ def test_check_runner_orchestrates_analysis_and_resolution(mocker):
 
     # 验证违反项是否正确识别
     assert len(results[0].violations) == 1
-    assert results[0].violations[0].kind == L.check.state.signature_drift
+    assert results[0].violations[0].kind == "check.state.signature_drift"
     assert results[0].error_count == 1  # signature_drift 默认是 error
 
     # 验证交互冲突是否正确提取
     assert len(conflicts) == 1
-    assert conflicts[0].violation_type == L.check.state.signature_drift
+    assert conflicts[0].violation_type == "check.state.signature_drift"
 
     # 继续执行工作流
     runner.auto_reconcile_docs(results, mock_modules)
@@ -132,7 +131,7 @@ def test_check_runner_passes_relink_and_reconcile_flags_to_resolver(mocker):
         InteractionContext(
             file_path="src/main.py",
             fqn="func",
-            violation_type=L.check.state.signature_drift,
+            violation_type="check.state.signature_drift",
         )
     ]
 

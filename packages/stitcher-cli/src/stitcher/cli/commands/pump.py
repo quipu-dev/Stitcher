@@ -1,29 +1,28 @@
 import typer
-from needle.pointer import L
-from stitcher.common.bus import bus, stitcher_operator as nexus
+from stitcher.common.ui import ui
 from stitcher.cli.factories import make_app, make_interaction_handler
 from stitcher.workspace import WorkspaceNotFoundError
 
 
 def pump_command(
-    strip: bool = typer.Option(False, "--strip", help=nexus(L.cli.option.strip.help)),
+    strip: bool = typer.Option(False, "--strip", help=ui.text("cli.option.strip.help")),
     force: bool = typer.Option(
         False,
         "--force",
-        help=nexus(L.cli.option.force.help),
+        help=ui.text("cli.option.force.help"),
     ),
     reconcile: bool = typer.Option(
         False,
         "--reconcile",
-        help=nexus(L.cli.option.reconcile.help),
+        help=ui.text("cli.option.reconcile.help"),
     ),
     non_interactive: bool = typer.Option(
         False,
         "--non-interactive",
-        help=nexus(L.cli.option.non_interactive.help),
+        help=ui.text("cli.option.non_interactive.help"),
     ),
     dry_run: bool = typer.Option(
-        False, "--dry-run", help=nexus(L.cli.option.refactor_dry_run.help)
+        False, "--dry-run", help=ui.text("cli.option.refactor_dry_run.help")
     ),
 ):
     """
@@ -37,7 +36,7 @@ def pump_command(
       non_interactive: Force non-interactive mode, failing on unresolved conflicts.
     """
     if force and reconcile:
-        bus.error(L.error.cli.conflicting_options, opt1="force", opt2="reconcile")
+        ui.error("error.cli.conflicting_options", opt1="force", opt2="reconcile")
         raise typer.Exit(code=1)
 
     # Use factory logic
@@ -49,7 +48,7 @@ def pump_command(
     try:
         app_instance = make_app(handler)
     except WorkspaceNotFoundError as e:
-        bus.error(L.error.workspace.not_found, path=e.start_path)
+        ui.error("error.workspace.not_found", path=e.start_path)
         raise typer.Exit(code=1)
 
     # 1. Run Pump

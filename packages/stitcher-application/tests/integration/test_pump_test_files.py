@@ -1,10 +1,9 @@
 import yaml
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
-def test_pump_can_extract_from_test_files(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_pump_can_extract_from_test_files(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Regression Test: Verifies that stitcher does NOT ignore files starting with 'test_'
     or living in a 'tests' directory, provided they are explicitly included in scan_paths.
@@ -27,14 +26,14 @@ def test_something():
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         result = app.run_pump()
 
     # 3. Assert
     assert result.success is True
 
     # It should report success for the file
-    spy_bus.assert_id_called(L.pump.file.success, level="success")
+    spy_bus.assert_id_called("pump.file.success", level="success")
 
     # Verify the yaml file was created and content is correct
     yaml_path = project_root / "tests/test_logic.stitcher.yaml"

@@ -1,10 +1,9 @@
-from needle.pointer import L
 
-from stitcher.test_utils import WorkspaceFactory, SpyBus, create_test_app
+from stitcher.test_utils import WorkspaceFactory, SpyUI, create_test_app
 
 
 def test_check_ignores_reexports_and_imports(
-    workspace_factory: WorkspaceFactory, monkeypatch, spy_bus: SpyBus
+    workspace_factory: WorkspaceFactory, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that 'stitcher check' correctly ignores:
@@ -52,7 +51,7 @@ def my_local_function():
     print("=============================")
 
     missing_doc_warnings = [
-        msg for msg in messages if msg["id"] == str(L.check.issue.missing)
+        msg for msg in messages if msg["id"] == str("check.issue.missing")
     ]
 
     # The `missing` message only contains the key, not the path. The file-level
@@ -61,7 +60,7 @@ def my_local_function():
 
     # We also check untracked messages, as new symbols will appear here.
     untracked_missing_warnings = [
-        msg for msg in messages if msg["id"] == str(L.check.issue.untracked_missing_key)
+        msg for msg in messages if msg["id"] == str("check.issue.untracked_missing_key")
     ]
     reported_untracked_keys = {
         msg["params"]["key"] for msg in untracked_missing_warnings

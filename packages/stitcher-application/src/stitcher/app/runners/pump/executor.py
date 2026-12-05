@@ -2,8 +2,7 @@ from pathlib import Path
 from typing import Dict, List
 from collections import defaultdict
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.spec import (
     ModuleDef,
     ResolutionAction,
@@ -132,7 +131,7 @@ class PumpExecutor:
                 if fqn in decisions and decisions[fqn] == ResolutionAction.SKIP:
                     unresolved_conflicts_count += 1
                     file_has_errors = True
-                    bus.error(L.pump.error.conflict, path=module.file_path, key=fqn)
+                    ui.error("pump.error.conflict", path=module.file_path, key=fqn)
                     continue
 
                 if plan.hydrate_yaml and fqn in source_docs:
@@ -191,15 +190,15 @@ class PumpExecutor:
 
             if updated_keys_in_file:
                 total_updated_keys += len(updated_keys_in_file)
-                bus.success(
-                    L.pump.file.success,
+                ui.success(
+                    "pump.file.success",
                     path=module.file_path,
                     count=len(updated_keys_in_file),
                 )
             if reconciled_keys_in_file:
                 total_reconciled_keys += len(reconciled_keys_in_file)
-                bus.info(
-                    L.pump.info.reconciled,
+                ui.info(
+                    "pump.info.reconciled",
                     path=module.file_path,
                     count=len(reconciled_keys_in_file),
                 )
@@ -208,14 +207,14 @@ class PumpExecutor:
             self._execute_strip_jobs(strip_jobs, tm)
 
         if unresolved_conflicts_count > 0:
-            bus.error(L.pump.run.conflict, count=unresolved_conflicts_count)
+            ui.error("pump.run.conflict", count=unresolved_conflicts_count)
             return PumpResult(success=False)
 
         has_activity = (total_updated_keys > 0) or strip_jobs
         if not has_activity:
-            bus.info(L.pump.run.no_changes)
+            ui.info("pump.run.no_changes")
         else:
-            bus.success(L.pump.run.complete, count=total_updated_keys)
+            ui.success("pump.run.complete", count=total_updated_keys)
         return PumpResult(success=True, redundant_files=redundant_files_list)
 
     def _execute_strip_jobs(
@@ -234,10 +233,10 @@ class PumpExecutor:
                 if original_content != stripped_content:
                     relative_path = source_path.relative_to(self.root_path)
                     tm.add_write(str(relative_path), stripped_content)
-                    bus.success(L.strip.file.success, path=relative_path)
+                    ui.success("strip.file.success", path=relative_path)
                     total_stripped_files += 1
             except Exception as e:
-                bus.error(L.error.generic, error=e)
+                ui.error("error.generic", error=e)
 
         if total_stripped_files > 0:
-            bus.success(L.strip.run.complete, count=total_stripped_files)
+            ui.success("strip.run.complete", count=total_stripped_files)

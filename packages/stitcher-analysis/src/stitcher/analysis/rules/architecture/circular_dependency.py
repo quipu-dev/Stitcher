@@ -4,7 +4,6 @@ from typing import List
 import networkx as nx
 from dataclasses import dataclass
 
-from needle.pointer import L
 from stitcher.analysis.schema import Violation
 from stitcher.analysis.graph.algo import detect_circular_dependencies
 from .protocols import ArchitectureRule
@@ -76,7 +75,7 @@ class CircularDependencyRule(ArchitectureRule):
 
                 violations.append(
                     Violation(
-                        kind=L.check.architecture.circular_dependency,
+                        kind="check.architecture.circular_dependency",
                         fqn=cycle[0],
                         context={
                             "cycle": cycle_path,

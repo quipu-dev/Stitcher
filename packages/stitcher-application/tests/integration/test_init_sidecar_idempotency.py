@@ -1,14 +1,13 @@
 from stitcher.test_utils import (
     create_test_app,
-    SpyBus,
+    SpyUI,
     WorkspaceFactory,
     get_stored_hashes,
 )
-from needle.pointer import L
 
 
 def test_init_respects_existing_sidecar_baseline(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     验证 init 不会破坏已存在的 Sidecar 基线。
@@ -47,11 +46,11 @@ def test_init_respects_existing_sidecar_baseline(
     )
 
     # 验证输出消息（应该包含 Reconciled 信息）
-    spy_bus.assert_id_called(L.pump.info.reconciled, level="info")
+    spy_bus.assert_id_called("pump.info.reconciled", level="info")
 
 
 def test_index_stats_should_distinguish_sidecars(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     验证索引统计信息应当区分 Sidecar 文件。
@@ -72,7 +71,7 @@ def test_index_stats_should_distinguish_sidecars(
     # 验证消息中是否包含 sidecars 统计字段
     messages = spy_bus.get_messages()
     index_complete_msg = next(
-        m for m in messages if m["id"] == str(L.index.run.complete)
+        m for m in messages if m["id"] == str("index.run.complete")
     )
 
     assert "sidecars" in index_complete_msg["params"], (

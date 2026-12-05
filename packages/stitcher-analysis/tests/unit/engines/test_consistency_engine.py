@@ -1,5 +1,4 @@
 from unittest.mock import Mock
-from needle.pointer import L
 
 from stitcher.analysis.schema import Violation
 from stitcher.analysis.engines.consistency import ConsistencyEngine
@@ -10,9 +9,9 @@ def test_consistency_engine_aggregates_violations_from_all_rules():
     mock_subject = Mock()
     mock_subject.file_path = "path/to/file.py"
 
-    violation1 = Violation(kind=L.rule1.error, fqn="func1")
-    violation2 = Violation(kind=L.rule2.warning, fqn="func2")
-    violation3 = Violation(kind=L.rule2.info, fqn="class1")
+    violation1 = Violation(kind="rule1.error", fqn="func1")
+    violation2 = Violation(kind="rule2.warning", fqn="func2")
+    violation3 = Violation(kind="rule2.info", fqn="class1")
 
     mock_rule1 = Mock()
     mock_rule1.check.return_value = [violation1]

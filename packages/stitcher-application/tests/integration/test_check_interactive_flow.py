@@ -4,8 +4,7 @@ from typing import List
 from stitcher.test_utils import create_test_app
 from stitcher.spec.interaction import InteractionHandler, InteractionContext
 from stitcher.spec import ResolutionAction, DocstringIR
-from stitcher.test_utils import WorkspaceFactory, SpyBus, get_stored_hashes
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI, get_stored_hashes
 
 
 class MockResolutionHandler(InteractionHandler):
@@ -24,7 +23,7 @@ class MockResolutionHandler(InteractionHandler):
 
 
 def test_check_workflow_mixed_auto_and_interactive(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Ensures that auto-reconciliation and interactive decisions can co-exist
@@ -51,7 +50,7 @@ def func_b(x: int):
     )
 
     app_for_init = create_test_app(root_path=project_root)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app_for_init.run_init()
 
     # 2. Trigger Changes
@@ -72,7 +71,7 @@ def func_b(x: str): # int -> str
     app = create_test_app(root_path=project_root, interaction_handler=handler)
 
     # 4. Run Check
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 5. Assertions
@@ -82,7 +81,7 @@ def func_b(x: str): # int -> str
         (
             m
             for m in spy_bus.get_messages()
-            if m["id"] == str(L.check.state.doc_updated)
+            if m["id"] == str("check.state.doc_updated")
         ),
         None,
     )
@@ -90,7 +89,7 @@ def func_b(x: str): # int -> str
     assert doc_updated_msg["params"]["key"] == "func_a"
 
     # Verify Interactive resolution report for func_b
-    spy_bus.assert_id_called(L.check.state.relinked, level="success")
+    spy_bus.assert_id_called("check.state.relinked", level="success")
 
     # Verify Hashes are actually updated in storage
     final_hashes = get_stored_hashes(project_root, "src/app.py")
@@ -121,7 +120,7 @@ def dangling_doc_workspace(tmp_path):
 
 
 def test_check_interactive_purge_removes_dangling_doc(
-    dangling_doc_workspace, monkeypatch, spy_bus: SpyBus
+    dangling_doc_workspace, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verify that choosing [P]urge correctly removes the dangling entry from the YAML file.
@@ -131,7 +130,7 @@ def test_check_interactive_purge_removes_dangling_doc(
     app = create_test_app(root_path=dangling_doc_workspace, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
@@ -140,10 +139,10 @@ def test_check_interactive_purge_removes_dangling_doc(
     # Assert correct context was passed to handler
     assert len(handler.called_with) == 1
     assert handler.called_with[0].fqn == "dangling_func"
-    assert handler.called_with[0].violation_type == L.check.issue.extra
+    assert handler.called_with[0].violation_type == "check.issue.extra"
 
     # Assert correct bus message was sent
-    spy_bus.assert_id_called(L.check.state.purged, level="success")
+    spy_bus.assert_id_called("check.state.purged", level="success")
 
     # Assert YAML file was modified
     doc_file = dangling_doc_workspace / "src/app.stitcher.yaml"
@@ -155,13 +154,13 @@ def test_check_interactive_purge_removes_dangling_doc(
 
     # A subsequent check should be clean
     app_verify = create_test_app(root_path=dangling_doc_workspace)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app_verify.run_check() is True
-    spy_bus.assert_id_called(L.check.run.success)
+    spy_bus.assert_id_called("check.run.success")
 
 
 def test_check_interactive_skip_dangling_doc_fails(
-    dangling_doc_workspace, monkeypatch, spy_bus: SpyBus
+    dangling_doc_workspace, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verify that skipping a dangling doc conflict results in a check failure.
@@ -171,13 +170,13 @@ def test_check_interactive_skip_dangling_doc_fails(
     app = create_test_app(root_path=dangling_doc_workspace, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is False
-    spy_bus.assert_id_called(L.check.issue.extra, level="error")
-    spy_bus.assert_id_called(L.check.run.fail, level="error")
+    spy_bus.assert_id_called("check.issue.extra", level="error")
+    spy_bus.assert_id_called("check.run.fail", level="error")
 
     # Assert YAML was not changed
     doc_file = dangling_doc_workspace / "src/app.stitcher.yaml"
@@ -187,7 +186,7 @@ def test_check_interactive_skip_dangling_doc_fails(
 
 
 def test_check_interactive_purge_deletes_empty_yaml(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verify that if purging the last entry makes the YAML file empty, the file is deleted.
@@ -207,12 +206,12 @@ def test_check_interactive_purge_deletes_empty_yaml(
     app = create_test_app(root_path=project_root, interaction_handler=handler)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is True
-    spy_bus.assert_id_called(L.check.state.purged, level="success")
+    spy_bus.assert_id_called("check.state.purged", level="success")
     assert not doc_file.exists(), (
         "YAML file should have been deleted after last entry was purged."
     )
@@ -239,17 +238,17 @@ def drift_workspace(tmp_path):
 
 
 def test_check_interactive_relink_fixes_drift(
-    drift_workspace, monkeypatch, spy_bus: SpyBus
+    drift_workspace, monkeypatch, spy_bus: SpyUI
 ):
     handler = MockResolutionHandler([ResolutionAction.RELINK])
     app = create_test_app(root_path=drift_workspace, interaction_handler=handler)
 
     initial_hashes = get_stored_hashes(drift_workspace, "src/app.py")
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app.run_check() is True
 
-    spy_bus.assert_id_called(L.check.state.relinked, level="success")
+    spy_bus.assert_id_called("check.state.relinked", level="success")
 
     final_hashes = get_stored_hashes(drift_workspace, "src/app.py")
     assert (
@@ -259,22 +258,22 @@ def test_check_interactive_relink_fixes_drift(
 
     # Verify that a subsequent check is clean
     app_verify = create_test_app(root_path=drift_workspace)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app_verify.run_check() is True
-    spy_bus.assert_id_called(L.check.run.success)
+    spy_bus.assert_id_called("check.run.success")
 
 
 def test_check_interactive_skip_drift_fails_check(
-    drift_workspace, monkeypatch, spy_bus: SpyBus
+    drift_workspace, monkeypatch, spy_bus: SpyUI
 ):
     handler = MockResolutionHandler([ResolutionAction.SKIP])
     app = create_test_app(root_path=drift_workspace, interaction_handler=handler)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app.run_check() is False
 
-    spy_bus.assert_id_called(L.check.state.signature_drift, level="error")
-    spy_bus.assert_id_called(L.check.run.fail, level="error")
+    spy_bus.assert_id_called("check.state.signature_drift", level="error")
+    spy_bus.assert_id_called("check.run.fail", level="error")
 
 
 # --- Test Suite for Co-Evolution ---
@@ -298,17 +297,17 @@ def co_evolution_workspace(tmp_path):
 
 
 def test_check_interactive_reconcile_fixes_co_evolution(
-    co_evolution_workspace, monkeypatch, spy_bus: SpyBus
+    co_evolution_workspace, monkeypatch, spy_bus: SpyUI
 ):
     handler = MockResolutionHandler([ResolutionAction.RECONCILE])
     app = create_test_app(root_path=co_evolution_workspace, interaction_handler=handler)
 
     initial_hashes = get_stored_hashes(co_evolution_workspace, "src/app.py")
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app.run_check() is True
 
-    spy_bus.assert_id_called(L.check.state.reconciled, level="success")
+    spy_bus.assert_id_called("check.state.reconciled", level="success")
 
     final_hashes = get_stored_hashes(co_evolution_workspace, "src/app.py")
     assert (
@@ -322,19 +321,19 @@ def test_check_interactive_reconcile_fixes_co_evolution(
 
     # Verify that a subsequent check is clean
     app_verify = create_test_app(root_path=co_evolution_workspace)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app_verify.run_check() is True
-    spy_bus.assert_id_called(L.check.run.success)
+    spy_bus.assert_id_called("check.run.success")
 
 
 def test_check_interactive_skip_co_evolution_fails_check(
-    co_evolution_workspace, monkeypatch, spy_bus: SpyBus
+    co_evolution_workspace, monkeypatch, spy_bus: SpyUI
 ):
     handler = MockResolutionHandler([ResolutionAction.SKIP])
     app = create_test_app(root_path=co_evolution_workspace, interaction_handler=handler)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         assert app.run_check() is False
 
-    spy_bus.assert_id_called(L.check.state.co_evolution, level="error")
-    spy_bus.assert_id_called(L.check.run.fail, level="error")
+    spy_bus.assert_id_called("check.state.co_evolution", level="error")
+    spy_bus.assert_id_called("check.run.fail", level="error")

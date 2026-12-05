@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import List
 
-from needle.pointer import L
 from stitcher.spec import DifferProtocol
 from stitcher.analysis.protocols import AnalysisSubject
 from stitcher.analysis.schema import Violation
@@ -32,7 +31,7 @@ class ContentRule(AnalysisRule):
                 # Redundant: Info/Warning depending on policy, usually a warning to strip
                 violations.append(
                     Violation(
-                        kind=L.check.issue.redundant,
+                        kind="check.issue.redundant",
                         fqn=fqn,
                     )
                 )
@@ -46,7 +45,7 @@ class ContentRule(AnalysisRule):
                 )
                 violations.append(
                     Violation(
-                        kind=L.check.issue.conflict,
+                        kind="check.issue.conflict",
                         fqn=fqn,
                         context={"doc_diff": doc_diff},
                     )

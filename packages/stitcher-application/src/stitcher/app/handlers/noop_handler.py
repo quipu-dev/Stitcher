@@ -1,7 +1,6 @@
 from typing import List
 from stitcher.spec.interaction import InteractionHandler, InteractionContext
 from stitcher.spec import ResolutionAction
-from needle.pointer import L
 
 
 class NoOpInteractionHandler(InteractionHandler):
@@ -28,13 +27,13 @@ class NoOpInteractionHandler(InteractionHandler):
         actions: List[ResolutionAction] = []
         for context in contexts:
             action = ResolutionAction.SKIP
-            if context.violation_type == L.check.state.signature_drift:
+            if context.violation_type == "check.state.signature_drift":
                 if self._force_relink:
                     action = ResolutionAction.RELINK
-            elif context.violation_type == L.check.state.co_evolution:
+            elif context.violation_type == "check.state.co_evolution":
                 if self._reconcile:
                     action = ResolutionAction.RECONCILE
-            elif context.violation_type == L.check.issue.conflict:
+            elif context.violation_type == "check.issue.conflict":
                 if self._hydrate_force:
                     action = ResolutionAction.HYDRATE_OVERWRITE
                 elif self._hydrate_reconcile:

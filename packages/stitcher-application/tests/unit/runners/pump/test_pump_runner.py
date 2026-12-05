@@ -15,7 +15,6 @@ from stitcher.workspace import StitcherConfig
 from stitcher.workspace import Workspace
 from stitcher.common.transaction import TransactionManager
 from stitcher.analysis.engines import PumpEngine
-from needle.pointer import L
 
 
 def test_runner_orchestrates_conflict_resolution_flow(tmp_path):
@@ -40,7 +39,7 @@ def test_runner_orchestrates_conflict_resolution_flow(tmp_path):
     mock_modules = [ModuleDef(file_path="src/main.py")]
     mock_conflicts = [
         InteractionContext(
-            file_path="src/main.py", fqn="func", violation_type=L.check.issue.conflict
+            file_path="src/main.py", fqn="func", violation_type="check.issue.conflict"
         )
     ]
     mock_decisions = {"func": ResolutionAction.HYDRATE_OVERWRITE}

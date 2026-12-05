@@ -1,9 +1,8 @@
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
-def test_check_detects_content_conflict(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_check_detects_content_conflict(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that 'check' command fails if docstring content differs
     between the source code and the YAML file.
@@ -20,19 +19,19 @@ def test_check_detects_content_conflict(tmp_path, monkeypatch, spy_bus: SpyBus):
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is False, "Check should fail when content conflicts."
 
     # Assert that the specific conflict message was sent as an error
-    spy_bus.assert_id_called(L.check.issue.conflict, level="error")
-    spy_bus.assert_id_called(L.check.run.fail, level="error")
+    spy_bus.assert_id_called("check.issue.conflict", level="error")
+    spy_bus.assert_id_called("check.run.fail", level="error")
 
     # Verify the parameters of the conflict message
     conflict_msg = next(
-        (m for m in spy_bus.get_messages() if m["id"] == str(L.check.issue.conflict)),
+        (m for m in spy_bus.get_messages() if m["id"] == str("check.issue.conflict")),
         None,
     )
     assert conflict_msg is not None

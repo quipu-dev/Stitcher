@@ -6,12 +6,11 @@ else:
     import tomllib
 
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
 def test_generate_with_stub_package_creates_correct_structure(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     End-to-end test for the PEP 561 stub package generation mode.
@@ -41,7 +40,7 @@ def test_generate_with_stub_package_creates_correct_structure(
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_from_config()
 
     # 3. Assert
@@ -73,7 +72,7 @@ def test_generate_with_stub_package_creates_correct_structure(
     assert hatch_config["packages"] == ["src/my_app-stubs"]
 
     # --- Assert Bus Messages ---
-    spy_bus.assert_id_called(L.generate.stub_pkg.scaffold)
-    spy_bus.assert_id_called(L.generate.stub_pkg.success)
-    spy_bus.assert_id_called(L.generate.file.success)
-    spy_bus.assert_id_called(L.generate.run.complete)
+    spy_bus.assert_id_called("generate.stub_pkg.scaffold")
+    spy_bus.assert_id_called("generate.stub_pkg.success")
+    spy_bus.assert_id_called("generate.file.success")
+    spy_bus.assert_id_called("generate.run.complete")

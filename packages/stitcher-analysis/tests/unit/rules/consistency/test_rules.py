@@ -1,7 +1,6 @@
 import pytest
 from unittest.mock import Mock
 from typing import Optional
-from needle.pointer import L
 from stitcher.spec import DocstringIR
 
 from stitcher.analysis.schema import SymbolState
@@ -63,7 +62,7 @@ def test_signature_rule_drift(mock_differ, mock_subject):
     violations = rule.check(mock_subject)
 
     assert len(violations) == 1
-    assert violations[0].kind == L.check.state.signature_drift
+    assert violations[0].kind == "check.state.signature_drift"
     assert violations[0].fqn == "test.func"
 
 
@@ -81,7 +80,7 @@ def test_signature_rule_co_evolution(mock_differ, mock_subject):
     violations = rule.check(mock_subject)
 
     assert len(violations) == 1
-    assert violations[0].kind == L.check.state.co_evolution
+    assert violations[0].kind == "check.state.co_evolution"
 
 
 def test_content_rule_conflict(mock_differ, mock_subject):
@@ -93,7 +92,7 @@ def test_content_rule_conflict(mock_differ, mock_subject):
     violations = rule.check(mock_subject)
 
     assert len(violations) == 1
-    assert violations[0].kind == L.check.issue.conflict
+    assert violations[0].kind == "check.issue.conflict"
 
 
 def test_existence_rule_missing(mock_subject):
@@ -105,7 +104,7 @@ def test_existence_rule_missing(mock_subject):
     violations = rule.check(mock_subject)
 
     assert len(violations) == 1
-    assert violations[0].kind == L.check.issue.missing
+    assert violations[0].kind == "check.issue.missing"
 
 
 def test_untracked_rule_untracked_file(mock_subject):
@@ -123,7 +122,7 @@ def test_untracked_rule_untracked_file(mock_subject):
     violations = rule.check(mock_subject)
 
     assert len(violations) == 1
-    assert violations[0].kind == L.check.file.untracked_with_details
+    assert violations[0].kind == "check.file.untracked_with_details"
     assert violations[0].fqn == "test.py"
 
 

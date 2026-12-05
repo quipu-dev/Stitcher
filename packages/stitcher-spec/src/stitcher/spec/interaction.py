@@ -1,7 +1,6 @@
 from typing import Protocol, List, Optional
 from dataclasses import dataclass
 
-from needle.pointer import SemanticPointer
 
 from stitcher.spec import ResolutionAction
 
@@ -11,7 +10,7 @@ class InteractionContext:
     """Data packet passed to the handler to request a user decision."""
     file_path: str
     fqn: str
-    violation_type: SemanticPointer
+    violation_type: str
     signature_diff: Optional[str] = None
     doc_diff: Optional[str] = None
 

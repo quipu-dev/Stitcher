@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import List
 
-from needle.pointer import L
 from stitcher.analysis.protocols import AnalysisSubject
 from stitcher.analysis.schema import Violation
 from stitcher.analysis.rules.protocols import AnalysisRule
@@ -33,7 +32,7 @@ class UntrackedRule(AnalysisRule):
         if undocumented_keys:
             return [
                 Violation(
-                    kind=L.check.file.untracked_with_details,
+                    kind="check.file.untracked_with_details",
                     fqn=subject.file_path,
                     context={
                         "count": len(undocumented_keys),
@@ -42,4 +41,4 @@ class UntrackedRule(AnalysisRule):
                 )
             ]
         else:
-            return [Violation(kind=L.check.file.untracked, fqn=subject.file_path)]
+            return [Violation(kind="check.file.untracked", fqn=subject.file_path)]

@@ -1,12 +1,11 @@
 from typer.testing import CliRunner
 
 from stitcher.cli.main import app
-from stitcher.test_utils import SpyBus
-from needle.pointer import L
+from stitcher.test_utils import SpyUI
 
 
 def test_command_fails_gracefully_outside_workspace(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that running a command outside a valid workspace
@@ -30,14 +29,14 @@ def test_command_fails_gracefully_outside_workspace(
     assert result.exit_code == 1, "Command should exit with failure code"
 
     # Assert the correct, user-friendly error message was emitted
-    spy_bus.assert_id_called(L.error.workspace.not_found, level="error")
+    spy_bus.assert_id_called("error.workspace.not_found", level="error")
 
     # Verify the message contains the path from where the command was run
     error_msg = next(
         (
             m
             for m in spy_bus.get_messages()
-            if m["id"] == str(L.error.workspace.not_found)
+            if m["id"] == str("error.workspace.not_found")
         ),
         None,
     )

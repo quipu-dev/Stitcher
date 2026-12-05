@@ -1,4 +1,3 @@
-from needle.pointer import L
 from stitcher.test_utils import WorkspaceFactory, create_test_app
 from stitcher.analysis.engines import create_architecture_engine
 
@@ -61,7 +60,7 @@ def test_barrel_export_does_not_cause_false_circular_dependency(tmp_path):
 
     # 3. Assert: Verify that NO circular dependency is found.
     circular_violations = [
-        v for v in violations if v.kind == L.check.architecture.circular_dependency
+        v for v in violations if v.kind == "check.architecture.circular_dependency"
     ]
 
     assert not circular_violations, (

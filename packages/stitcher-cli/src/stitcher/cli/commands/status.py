@@ -17,7 +17,7 @@ from stitcher.analysis.status import (
 )
 from stitcher.cli.factories import make_app
 from stitcher.cli.rendering import StderrRenderer
-from stitcher.common.bus import bus
+from stitcher.common.ui import ui
 from stitcher.workspace import WorkspaceNotFoundError
 
 
@@ -91,7 +91,7 @@ def status_command(
         raise typer.Exit(code=2)
 
     # Bus messages go to stderr; stdout is reserved for the report.
-    bus.set_renderer(StderrRenderer())
+    ui.set_renderer(StderrRenderer())
 
     language = _resolve_language(root_path, lang)
 

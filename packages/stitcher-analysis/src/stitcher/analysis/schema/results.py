@@ -1,7 +1,6 @@
 from dataclasses import dataclass, field
 from typing import List, Set
 
-from needle.pointer import L, SemanticPointer
 from .violation import Violation
 
 
@@ -22,27 +21,27 @@ class FileCheckResult:
     reconciled: List[Violation] = field(default_factory=list)
 
     # --- Severity Mapping ---
-    _ERROR_KINDS: Set[SemanticPointer] = field(
+    _ERROR_KINDS: Set[str] = field(
         default_factory=lambda: {
             # Consistency Errors
-            L.check.issue.conflict,
-            L.check.state.signature_drift,
-            L.check.state.co_evolution,
-            L.check.issue.extra,
-            L.check.issue.pending,
+            "check.issue.conflict",
+            "check.state.signature_drift",
+            "check.state.co_evolution",
+            "check.issue.extra",
+            "check.issue.pending",
             # Architecture Errors
-            L.check.architecture.circular_dependency,
+            "check.architecture.circular_dependency",
         },
         init=False,
         repr=False,
     )
 
-    _WARNING_KINDS: Set[SemanticPointer] = field(
+    _WARNING_KINDS: Set[str] = field(
         default_factory=lambda: {
-            L.check.issue.missing,
-            L.check.issue.redundant,
-            L.check.file.untracked,
-            L.check.file.untracked_with_details,
+            "check.issue.missing",
+            "check.issue.redundant",
+            "check.file.untracked",
+            "check.file.untracked_with_details",
         },
         init=False,
         repr=False,

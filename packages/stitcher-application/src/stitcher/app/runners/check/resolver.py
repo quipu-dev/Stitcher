@@ -2,8 +2,7 @@ from pathlib import Path
 from collections import defaultdict
 from typing import List, Dict
 
-from stitcher.common.bus import bus
-from needle.pointer import L, SemanticPointer
+from stitcher.common.ui import ui
 from stitcher.spec import (
     ModuleDef,
     ResolutionAction,
@@ -66,7 +65,7 @@ class CheckResolver:
         """
         for res in results:
             doc_update_violations = [
-                v for v in res.info_violations if v.kind == L.check.state.doc_updated
+                v for v in res.info_violations if v.kind == "check.state.doc_updated"
             ]
             if not doc_update_violations:
                 continue
@@ -127,7 +126,7 @@ class CheckResolver:
             elif action == ResolutionAction.SKIP:
                 unresolved_contexts.append(context)
             elif action == ResolutionAction.ABORT:
-                bus.warning(L.strip.run.aborted)
+                ui.warning("strip.run.aborted")
                 return False
 
         self._apply_resolutions(dict(resolutions_by_file), tm)
@@ -165,7 +164,7 @@ class CheckResolver:
             if res.path not in resolutions:
                 continue
 
-            resolved_fqns_by_kind: Dict[SemanticPointer, set] = defaultdict(set)
+            resolved_fqns_by_kind: Dict[str, set] = defaultdict(set)
             for context, _ in resolutions[res.path]:
                 resolved_fqns_by_kind[context.violation_type].add(context.fqn)
 
@@ -258,6 +257,6 @@ class CheckResolver:
                         tm.add_write(str(rel_doc_path), content)
 
     def reformat_all(self, modules: List[ModuleDef]):
-        bus.info(L.check.run.reformatting)
+        ui.info("check.run.reformatting")
         for module in modules:
             self.doc_manager.reformat_docs_for_module(module)

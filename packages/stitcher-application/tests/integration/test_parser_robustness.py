@@ -1,8 +1,7 @@
-from stitcher.test_utils import WorkspaceFactory, create_test_app, SpyBus
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, create_test_app, SpyUI
 
 
-def test_check_fails_gracefully_on_local_import(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_check_fails_gracefully_on_local_import(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that when the parser raises an exception during scanning,
     the application handles it gracefully:
@@ -53,11 +52,11 @@ def test_check_fails_gracefully_on_local_import(tmp_path, monkeypatch, spy_bus: 
     assert not success, "Command should return False when parser fails"
 
     # AND report a generic error
-    spy_bus.assert_id_called(L.error.generic, level="error")
+    spy_bus.assert_id_called("error.generic", level="error")
 
     messages = spy_bus.get_messages()
     error_msg = next(
-        (m for m in messages if m["id"] == str(L.error.generic)),
+        (m for m in messages if m["id"] == str("error.generic")),
         None,
     )
     assert error_msg is not None

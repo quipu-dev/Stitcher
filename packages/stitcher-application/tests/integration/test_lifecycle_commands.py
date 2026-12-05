@@ -1,10 +1,9 @@
 from textwrap import dedent
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
-def test_strip_command_removes_docstrings(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_strip_command_removes_docstrings(tmp_path, monkeypatch, spy_bus: SpyUI):
     # Arrange
     factory = WorkspaceFactory(tmp_path)
     source_path = "src/main.py"
@@ -23,7 +22,7 @@ def test_strip_command_removes_docstrings(tmp_path, monkeypatch, spy_bus: SpyBus
     app = create_test_app(root_path=project_root)
 
     # Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_strip()
 
     # Assert
@@ -32,11 +31,11 @@ def test_strip_command_removes_docstrings(tmp_path, monkeypatch, spy_bus: SpyBus
     assert "def func():" in final_code
     assert "pass" in final_code
 
-    spy_bus.assert_id_called(L.strip.file.success)
-    spy_bus.assert_id_called(L.strip.run.complete)
+    spy_bus.assert_id_called("strip.file.success")
+    spy_bus.assert_id_called("strip.run.complete")
 
 
-def test_inject_command_injects_docstrings(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_inject_command_injects_docstrings(tmp_path, monkeypatch, spy_bus: SpyUI):
     # Arrange
     factory = WorkspaceFactory(tmp_path)
     source_path = "src/main.py"
@@ -53,19 +52,19 @@ def test_inject_command_injects_docstrings(tmp_path, monkeypatch, spy_bus: SpyBu
     app = create_test_app(root_path=project_root)
 
     # Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_inject()
 
     # Assert
     final_code = (project_root / source_path).read_text()
     assert '"""Injected docstring."""' in final_code
 
-    spy_bus.assert_id_called(L.inject.file.success)
-    spy_bus.assert_id_called(L.inject.run.complete)
+    spy_bus.assert_id_called("inject.file.success")
+    spy_bus.assert_id_called("inject.run.complete")
 
 
 def test_strip_command_removes_attribute_docstrings(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     # Arrange
     factory = WorkspaceFactory(tmp_path)
@@ -87,7 +86,7 @@ def test_strip_command_removes_attribute_docstrings(
     app = create_test_app(root_path=project_root)
 
     # Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_strip()
 
     # Assert
@@ -95,5 +94,5 @@ def test_strip_command_removes_attribute_docstrings(
     assert '"""Attr doc."""' not in final_code
     assert "attr: str" in final_code  # Ensure the attribute itself was not removed
 
-    spy_bus.assert_id_called(L.strip.file.success)
-    spy_bus.assert_id_called(L.strip.run.complete)
+    spy_bus.assert_id_called("strip.file.success")
+    spy_bus.assert_id_called("strip.run.complete")

@@ -1,6 +1,5 @@
 import networkx as nx
 
-from needle.pointer import L
 from stitcher.analysis.rules.architecture import CircularDependencyRule
 
 
@@ -22,7 +21,7 @@ def test_circular_dependency_rule_with_cycle():
     # 3. Assert
     assert len(violations) == 1
     violation = violations[0]
-    assert violation.kind == L.check.architecture.circular_dependency
+    assert violation.kind == "check.architecture.circular_dependency"
     assert violation.fqn in {"a.py", "b.py", "c.py"}  # Start node is arbitrary
     assert "cycle" in violation.context
     assert "a.py ->" in violation.context["cycle"]

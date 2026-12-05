@@ -1,7 +1,6 @@
 from typing import List
 from dataclasses import dataclass
 
-from needle.pointer import L
 from stitcher.spec import DifferProtocol
 from stitcher.spec.interaction import InteractionContext
 from stitcher.common.services import Differ
@@ -45,7 +44,7 @@ class PumpEngine:
                     InteractionContext(
                         file_path=subject.file_path,
                         fqn=fqn,
-                        violation_type=L.check.issue.conflict,
+                        violation_type="check.issue.conflict",
                         doc_diff=doc_diff,
                     )
                 )

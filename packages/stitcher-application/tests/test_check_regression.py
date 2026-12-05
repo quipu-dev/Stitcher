@@ -1,12 +1,11 @@
 from textwrap import dedent
 from pathlib import Path
 from stitcher.test_utils import create_test_app
-from stitcher.test_utils import WorkspaceFactory, SpyBus, get_stored_hashes
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI, get_stored_hashes
 
 
 def test_check_persists_updates_in_multi_target_scan(
-    tmp_path: Path, monkeypatch, spy_bus: SpyBus
+    tmp_path: Path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Regression Test: Ensures that 'doc_improvement' updates are persisted for ALL files,
@@ -69,13 +68,13 @@ def func():
 
     # 4. Run Check
     # This should detect the improvement and update the signature file
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_check()
 
     # 5. Assertions
 
     # A. Check that the bus reported the update (Phase 4 reporting works even with the bug)
-    spy_bus.assert_id_called(L.check.state.doc_updated)
+    spy_bus.assert_id_called("check.state.doc_updated")
 
     # B. Check PERMANENCE (The critical part)
     # If the bug exists, this file was NOT updated because pkg1 was not in the 'modules'

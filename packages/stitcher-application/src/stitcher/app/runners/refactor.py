@@ -2,8 +2,7 @@ from pathlib import Path
 from typing import Callable, Optional
 from stitcher.workspace import StitcherConfig
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.spec import IndexStoreProtocol
 from stitcher.index.indexer import FileIndexer
 from stitcher.refactor.engine import (
@@ -44,7 +43,7 @@ class RefactorRunner:
     ) -> bool:
         try:
             # 0. Ensure index is up to date
-            bus.info(L.index.run.start)
+            ui.info("index.run.start")
             workspace = Workspace(self.root_path, config)
 
             # Ensure the database schema is initialized before indexing.
@@ -70,9 +69,9 @@ class RefactorRunner:
             self.file_indexer.index_files(files_to_index)
 
             # 1. Bootstrap services
-            bus.info(L.refactor.run.loading_graph)
-            bus.debug(
-                L.debug.log.refactor_workspace_paths, paths=workspace.get_search_paths()
+            ui.info("refactor.run.loading_graph")
+            ui.debug(
+                "debug.log.refactor_workspace_paths", paths=workspace.get_search_paths()
             )
             sidecar_manager = SidecarManager(self.root_path)
             lock_manager = LockFileManager()
@@ -93,16 +92,16 @@ class RefactorRunner:
             )
 
             # 2. Load and plan the migration
-            bus.info(L.refactor.run.planning)
+            ui.info("refactor.run.planning")
             loader = MigrationLoader()
             spec = loader.load_from_path(migration_script)
 
             planner = Planner()
             file_ops = planner.plan(spec, ctx)
-            bus.debug(L.debug.log.refactor_planned_ops_count, count=len(file_ops))
+            ui.debug("debug.log.refactor_planned_ops_count", count=len(file_ops))
 
             if not file_ops:
-                bus.success(L.refactor.run.no_ops)
+                ui.success("refactor.run.no_ops")
                 return True
 
             # 3. Preview
@@ -124,9 +123,9 @@ class RefactorRunner:
                 elif isinstance(op, DeleteDirectoryOp):
                     tm.add_delete_dir(op.path)
 
-            bus.warning(L.refactor.run.preview_header, count=tm.pending_count)
+            ui.warning("refactor.run.preview_header", count=tm.pending_count)
             for desc in tm.preview():
-                bus.info(desc)
+                ui.info(desc)
 
             if dry_run:
                 return True
@@ -134,18 +133,18 @@ class RefactorRunner:
             # 4. Confirm (via callback)
             if confirm_callback:
                 if not confirm_callback(tm.pending_count):
-                    bus.error(L.refactor.run.aborted)
+                    ui.error("refactor.run.aborted")
                     return False
 
             # 5. Execute
-            bus.info(L.refactor.run.applying)
+            ui.info("refactor.run.applying")
             tm.commit()
-            bus.success(L.refactor.run.success, count=len(file_ops))
+            ui.success("refactor.run.success", count=len(file_ops))
             return True
 
         except (MigrationError, FileNotFoundError) as e:
-            bus.error(L.error.generic, error=str(e))
+            ui.error("error.generic", error=str(e))
             return False
         except Exception as e:
-            bus.error(L.error.generic, error=f"An unexpected error occurred: {e}")
+            ui.error("error.generic", error=f"An unexpected error occurred: {e}")
             return False

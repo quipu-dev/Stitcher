@@ -2,8 +2,7 @@ from pathlib import Path
 from typing import List, Dict
 from collections import defaultdict
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.spec import ModuleDef, LanguageParserProtocol
 from stitcher.workspace import StitcherConfig
 from stitcher.lang.python import parse_plugin_entry, InspectionError
@@ -24,7 +23,7 @@ class ScannerService:
                 module_def = self.parser.parse(content, file_path=relative_path)
                 modules.append(module_def)
             except Exception as e:
-                bus.error(L.error.generic, error=e)
+                ui.error("error.generic", error=e)
                 self.had_errors = True
         return modules
 
@@ -32,21 +31,21 @@ class ScannerService:
         files_to_scan = []
         for scan_path_str in config.scan_paths:
             scan_path = self.root_path / scan_path_str
-            bus.debug(L.debug.log.scan_path, path=str(scan_path))
+            ui.debug("debug.log.scan_path", path=str(scan_path))
 
             if scan_path.is_dir():
                 found = list(scan_path.rglob("*.py"))
-                bus.debug(
-                    L.debug.log.msg,
+                ui.debug(
+                    "debug.log.msg",
                     msg=f"Found {len(found)} .py files in {scan_path}",
                 )
                 files_to_scan.extend(found)
             elif scan_path.is_file():
-                bus.debug(L.debug.log.file_found, path=str(scan_path))
+                ui.debug("debug.log.file_found", path=str(scan_path))
                 files_to_scan.append(scan_path)
             else:
-                bus.debug(
-                    L.debug.log.file_ignored, path=str(scan_path), reason="Not found"
+                ui.debug(
+                    "debug.log.file_ignored", path=str(scan_path), reason="Not found"
                 )
         return sorted(list(set(files_to_scan)))
 
@@ -72,7 +71,7 @@ class ScannerService:
                     virtual_modules[func_path].file_path = func_path.as_posix()
                 virtual_modules[func_path].functions.append(func_def)
             except InspectionError as e:
-                bus.error(L.error.plugin.inspection, error=e)
+                ui.error("error.plugin.inspection", error=e)
                 self.had_errors = True
         return list(virtual_modules.values())
 

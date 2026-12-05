@@ -1,10 +1,9 @@
-from needle.pointer import L
 
-from stitcher.test_utils import WorkspaceFactory, SpyBus, create_test_app
+from stitcher.test_utils import WorkspaceFactory, SpyUI, create_test_app
 
 
 def test_check_does_not_report_imports_as_missing_docs(
-    workspace_factory: WorkspaceFactory, monkeypatch, spy_bus: SpyBus
+    workspace_factory: WorkspaceFactory, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that 'stitcher check' does not incorrectly flag imported symbols
@@ -51,7 +50,7 @@ class MyPublicClass:
 
     # Filter for only the 'missing documentation' warnings
     missing_doc_warnings = [
-        msg for msg in messages if msg["id"] == str(L.check.issue.missing)
+        msg for msg in messages if msg["id"] == str("check.issue.missing")
     ]
 
     # Extract the 'key' (the FQN) from the warning parameters

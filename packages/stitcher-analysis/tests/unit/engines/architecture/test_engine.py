@@ -1,7 +1,6 @@
 from unittest.mock import MagicMock
 import networkx as nx
 
-from needle.pointer import L
 from stitcher.analysis.schema import Violation
 from stitcher.analysis.engines.architecture import ArchitectureEngine
 
@@ -17,7 +16,7 @@ def test_architecture_engine_analyze_flow():
     mock_builder.build_dependency_graph.return_value = mock_graph
 
     mock_violation = Violation(
-        kind=L.check.architecture.circular_dependency, fqn="a.py"
+        kind="check.architecture.circular_dependency", fqn="a.py"
     )
     mock_rule.check.return_value = [mock_violation]
 

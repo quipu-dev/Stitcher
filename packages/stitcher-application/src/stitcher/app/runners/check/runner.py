@@ -1,7 +1,6 @@
 from typing import List, Tuple
 from pathlib import Path
 
-from needle.pointer import L
 from stitcher.spec import (
     ModuleDef,
     FingerprintStrategyProtocol,
@@ -56,10 +55,10 @@ class CheckRunner:
         conflicts: List[InteractionContext] = []
 
         INTERACTIVE_VIOLATIONS = {
-            L.check.state.signature_drift,
-            L.check.state.co_evolution,
-            L.check.issue.extra,
-            L.check.issue.conflict,
+            "check.state.signature_drift",
+            "check.state.co_evolution",
+            "check.issue.extra",
+            "check.issue.conflict",
         }
 
         for violation in analysis_result.violations:

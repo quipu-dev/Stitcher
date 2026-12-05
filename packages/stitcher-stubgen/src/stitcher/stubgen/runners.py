@@ -1,8 +1,7 @@
 from typing import List, Optional
 from pathlib import Path
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.workspace import StitcherConfig
 from typing import Dict
 
@@ -91,14 +90,14 @@ class GenerateRunner:
             # Derives namespace from the target name (e.g., 'stitcher-cli' -> 'stitcher').
             package_namespace = stub_base_name.split("-")[0]
         stub_pkg_name = f"{stub_base_name}-stubs"
-        bus.info(L.generate.stub_pkg.scaffold, name=stub_pkg_name)
+        ui.info("generate.stub_pkg.scaffold", name=stub_pkg_name)
         created = self.stub_pkg_manager.scaffold(
             pkg_path, stub_base_name, package_namespace, tm, self.root_path
         )
         if created:
-            bus.success(L.generate.stub_pkg.success, name=stub_pkg_name)
+            ui.success("generate.stub_pkg.success", name=stub_pkg_name)
         else:
-            bus.info(L.generate.stub_pkg.exists, name=stub_pkg_name)
+            ui.info("generate.stub_pkg.exists", name=stub_pkg_name)
 
     def run_batch(
         self,
@@ -169,6 +168,6 @@ class GenerateRunner:
                     current = current.parent
 
             tm.add_write(str(relative_path), final_content)
-            bus.success(L.generate.file.success, path=relative_path)
+            ui.success("generate.file.success", path=relative_path)
             generated_files.append(output_path)
         return generated_files

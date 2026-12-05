@@ -1,7 +1,6 @@
 from typing import List
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.spec import (
     ModuleDef,
     ResolutionAction,
@@ -78,7 +77,7 @@ class PumpRunner:
             for i, context in enumerate(all_conflicts):
                 action = chosen_actions[i]
                 if action == ResolutionAction.ABORT:
-                    bus.error(L.pump.run.aborted)
+                    ui.error("pump.run.aborted")
                     return PumpResult(success=False)
                 decisions[context.fqn] = action
 

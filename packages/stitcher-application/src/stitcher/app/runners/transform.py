@@ -1,8 +1,7 @@
 from typing import List
 from pathlib import Path
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.spec import (
     LanguageTransformerProtocol,
     ModuleDef,
@@ -34,12 +33,12 @@ class TransformRunner:
                     relative_path = file_path.relative_to(self.root_path)
                     tm.add_write(str(relative_path), stripped_content)
                     all_modified_files.append(file_path)
-                    bus.success(L.strip.file.success, path=relative_path)
+                    ui.success("strip.file.success", path=relative_path)
             except Exception as e:
-                bus.error(L.error.generic, error=e)
+                ui.error("error.generic", error=e)
 
         if all_modified_files:
-            bus.success(L.strip.run.complete, count=len(all_modified_files))
+            ui.success("strip.run.complete", count=len(all_modified_files))
         return all_modified_files
 
     def run_inject_batch(
@@ -63,8 +62,8 @@ class TransformRunner:
                     relative_path = source_path.relative_to(self.root_path)
                     tm.add_write(str(relative_path), injected_content)
                     modified_files.append(source_path)
-                    bus.success(L.inject.file.success, path=relative_path)
+                    ui.success("inject.file.success", path=relative_path)
             except Exception as e:
-                bus.error(L.error.generic, error=e)
+                ui.error("error.generic", error=e)
 
         return modified_files

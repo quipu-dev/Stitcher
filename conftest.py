@@ -1,6 +1,6 @@
 import pytest
 from stitcher.test_utils.workspace import WorkspaceFactory
-from stitcher.test_utils.bus import SpyBus
+from stitcher.test_utils import SpyUI
 
 
 @pytest.fixture
@@ -13,4 +13,4 @@ def workspace_factory(tmp_path, monkeypatch):
 
 @pytest.fixture
 def spy_bus():
-    return SpyBus()
+    return SpyUI()

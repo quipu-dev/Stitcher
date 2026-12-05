@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from typing import List, Any, Union
-from needle.pointer import SemanticPointer, L
 from stitcher.spec import ResolutionAction
 from stitcher.spec.interaction import InteractionContext
 import typer
@@ -12,8 +11,8 @@ class SemanticMenuOption:
     """Data model representing a single option in an interactive menu, linking a key/action to semantic L pointers."""
     key: str
     action: Union[ResolutionAction, str]  # str allowed for "UNDO"
-    label_id: SemanticPointer
-    desc_id: SemanticPointer
+    label_id: str
+    desc_id: str
 
 
 class TyperInteractiveRenderer:
@@ -23,10 +22,10 @@ class TyperInteractiveRenderer:
 
     def show_summary(self, count: int) -> None:
         """Displays the summary of conflicts found."""
-        msg = self.operator(L.interactive.summary).format(count=count)
+        msg = self.operator("interactive.summary").format(count=count)
         typer.echo(msg)
 
-    def show_message(self, msg_id: SemanticPointer, color=None, **kwargs) -> None:
+    def show_message(self, msg_id: str, color=None, **kwargs) -> None:
         """Displays a formatted message resolved from an L pointer."""
         msg = self.operator(msg_id).format(**kwargs)
         typer.secho(msg, fg=color)
@@ -41,7 +40,7 @@ class TyperInteractiveRenderer:
     ) -> Any:
         """Displays the full conflict resolution menu and captures user input."""
         # Header
-        header_fmt = self.operator(L.interactive.header.title)
+        header_fmt = self.operator("interactive.header.title")
         typer.echo("\n" + ("-" * 20))
         typer.secho(
             header_fmt.format(
@@ -50,16 +49,16 @@ class TyperInteractiveRenderer:
             fg=typer.colors.CYAN,
         )
 
-        symbol_fmt = self.operator(L.interactive.header.symbol)
+        symbol_fmt = self.operator("interactive.header.symbol")
         typer.secho("  " + symbol_fmt.format(fqn=context.fqn), bold=True)
 
         # Reason
         reason_map = {
-            L.check.state.signature_drift: L.interactive.reason.signature_drift,
-            L.check.state.co_evolution: L.interactive.reason.co_evolution,
-            L.check.issue.conflict: L.interactive.reason.doc_content_conflict,
-            L.check.issue.extra: L.interactive.reason.dangling_doc,
-            L.check.architecture.circular_dependency: L.interactive.reason.circular_dependency,
+            "check.state.signature_drift": "interactive.reason.signature_drift",
+            "check.state.co_evolution": "interactive.reason.co_evolution",
+            "check.issue.conflict": "interactive.reason.doc_content_conflict",
+            "check.issue.extra": "interactive.reason.dangling_doc",
+            "check.architecture.circular_dependency": "interactive.reason.circular_dependency",
         }
         reason_l = reason_map.get(context.violation_type)
         if reason_l:
@@ -89,7 +88,7 @@ class TyperInteractiveRenderer:
                 typer.secho(f"  {line}", fg=color)
 
         # Prompt
-        typer.echo("\n  " + self.operator(L.interactive.prompt))
+        typer.echo("\n  " + self.operator("interactive.prompt"))
 
         # Options
         for opt in options:
@@ -111,4 +110,4 @@ class TyperInteractiveRenderer:
                 if char == opt.key.lower():
                     return opt.action
 
-            self.show_message(L.interactive.invalid_choice, color=typer.colors.RED)
+            self.show_message("interactive.invalid_choice", color=typer.colors.RED)

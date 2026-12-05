@@ -1,9 +1,8 @@
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
-def test_check_reports_untracked_with_details(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_check_reports_untracked_with_details(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that 'check' reports a detailed UNTRACKED message when a new
     file contains public APIs that are missing docstrings.
@@ -29,30 +28,30 @@ def test_check_reports_untracked_with_details(tmp_path, monkeypatch, spy_bus: Sp
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_check()
 
     # 3. Assert
     # Assert the detailed header was called
-    spy_bus.assert_id_called(L.check.file.untracked_with_details, level="warning")
+    spy_bus.assert_id_called("check.file.untracked_with_details", level="warning")
     # Assert the specific key was listed
-    spy_bus.assert_id_called(L.check.issue.untracked_missing_key, level="warning")
+    spy_bus.assert_id_called("check.issue.untracked_missing_key", level="warning")
 
     # Verify the correct key was reported
     messages = spy_bus.get_messages()
     missing_key_msg = next(
-        (m for m in messages if m["id"] == str(L.check.issue.untracked_missing_key)),
+        (m for m in messages if m["id"] == str("check.issue.untracked_missing_key")),
         None,
     )
     assert missing_key_msg is not None
     assert missing_key_msg["params"]["key"] == "func_undocumented"
 
     # Verify the simple "untracked" message was NOT called
-    assert not any(msg["id"] == str(L.check.file.untracked) for msg in messages)
+    assert not any(msg["id"] == str("check.file.untracked") for msg in messages)
 
 
 def test_check_reports_simple_untracked_if_all_docs_present(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that 'check' falls back to the simple UNTRACKED message if
@@ -68,20 +67,20 @@ def test_check_reports_simple_untracked_if_all_docs_present(
 
     app = create_test_app(root_path=project_root)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_check()
 
     # Assert the simple message was called
-    spy_bus.assert_id_called(L.check.file.untracked, level="warning")
+    spy_bus.assert_id_called("check.file.untracked", level="warning")
     # Assert the detailed message was NOT called
     messages = spy_bus.get_messages()
     assert not any(
-        msg["id"] == str(L.check.file.untracked_with_details) for msg in messages
+        msg["id"] == str("check.file.untracked_with_details") for msg in messages
     )
 
 
 def test_check_is_silent_for_empty_untracked_file(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that 'check' does NOT report UNTRACKED for an untracked file
@@ -98,18 +97,18 @@ def test_check_is_silent_for_empty_untracked_file(
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is True
-    spy_bus.assert_id_called(L.check.run.success, level="success")
+    spy_bus.assert_id_called("check.run.success", level="success")
     messages = spy_bus.get_messages()
-    assert not any(msg["id"] == str(L.check.file.untracked) for msg in messages)
+    assert not any(msg["id"] == str("check.file.untracked") for msg in messages)
 
 
 def test_check_is_silent_for_boilerplate_untracked_file(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     """
     Verifies that 'check' also ignores untracked files that only contain
@@ -132,11 +131,11 @@ def test_check_is_silent_for_boilerplate_untracked_file(
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is True
-    spy_bus.assert_id_called(L.check.run.success, level="success")
+    spy_bus.assert_id_called("check.run.success", level="success")
     messages = spy_bus.get_messages()
-    assert not any(msg["id"] == str(L.check.file.untracked) for msg in messages)
+    assert not any(msg["id"] == str("check.file.untracked") for msg in messages)

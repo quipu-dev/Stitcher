@@ -2,8 +2,7 @@ from typing import List
 from stitcher.test_utils import create_test_app
 from stitcher.spec.interaction import InteractionHandler, InteractionContext
 from stitcher.spec import ResolutionAction
-from stitcher.test_utils import WorkspaceFactory, SpyBus
-from needle.pointer import L
+from stitcher.test_utils import WorkspaceFactory, SpyUI
 
 
 class CapturingHandler(InteractionHandler):
@@ -19,7 +18,7 @@ class CapturingHandler(InteractionHandler):
         return [ResolutionAction.SKIP] * len(contexts)
 
 
-def test_check_generates_signature_diff(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_check_generates_signature_diff(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that when a signature changes, 'check' generates a unified diff
     and passes it in the InteractionContext.
@@ -34,7 +33,7 @@ def test_check_generates_signature_diff(tmp_path, monkeypatch, spy_bus: SpyBus):
 
     # Run init to save baseline signature and TEXT
     app_init = create_test_app(root_path=project_root)
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app_init.run_init()
 
     # 2. Modify code to cause signature drift
@@ -44,14 +43,14 @@ def test_check_generates_signature_diff(tmp_path, monkeypatch, spy_bus: SpyBus):
     handler = CapturingHandler()
     app_check = create_test_app(root_path=project_root, interaction_handler=handler)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app_check.run_check()
 
     # 4. Assert
     assert len(handler.captured_contexts) == 1
     ctx = handler.captured_contexts[0]
 
-    assert ctx.violation_type == L.check.state.signature_drift
+    assert ctx.violation_type == "check.state.signature_drift"
     assert ctx.signature_diff is not None
 
     # Check for unified diff markers
@@ -61,7 +60,7 @@ def test_check_generates_signature_diff(tmp_path, monkeypatch, spy_bus: SpyBus):
     assert "+def func(a: str):" in ctx.signature_diff
 
 
-def test_pump_generates_doc_diff(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_pump_generates_doc_diff(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that when doc content conflicts, 'pump' generates a unified diff
     and passes it in the InteractionContext.
@@ -79,14 +78,14 @@ def test_pump_generates_doc_diff(tmp_path, monkeypatch, spy_bus: SpyBus):
     handler = CapturingHandler()
     app_pump = create_test_app(root_path=project_root, interaction_handler=handler)
 
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app_pump.run_pump()
 
     # 3. Assert
     assert len(handler.captured_contexts) == 1
     ctx = handler.captured_contexts[0]
 
-    assert ctx.violation_type == L.check.issue.conflict
+    assert ctx.violation_type == "check.issue.conflict"
     assert ctx.doc_diff is not None
 
     # Check for unified diff markers

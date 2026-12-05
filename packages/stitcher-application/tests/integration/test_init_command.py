@@ -1,9 +1,8 @@
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
-def test_init_extracts_docs_to_yaml(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_init_extracts_docs_to_yaml(tmp_path, monkeypatch, spy_bus: SpyUI):
     # 1. Arrange: Use the factory to build the project
     factory = WorkspaceFactory(tmp_path)
     project_root = (
@@ -22,7 +21,7 @@ def test_init_extracts_docs_to_yaml(tmp_path, monkeypatch, spy_bus: SpyBus):
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_init()
 
     # 3. Assert
@@ -35,12 +34,12 @@ def test_init_extracts_docs_to_yaml(tmp_path, monkeypatch, spy_bus: SpyBus):
     assert "  This is a docstring." in content
 
     # Updated assertions for Pump behavior
-    # L.init.file.created -> L.pump.file.success (since keys were updated)
-    spy_bus.assert_id_called(L.pump.file.success, level="success")
-    spy_bus.assert_id_called(L.pump.run.complete, level="success")
+    # "init.file.created" -> "pump.file.success" (since keys were updated)
+    spy_bus.assert_id_called("pump.file.success", level="success")
+    spy_bus.assert_id_called("pump.run.complete", level="success")
 
 
-def test_init_skips_files_without_docs(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_init_skips_files_without_docs(tmp_path, monkeypatch, spy_bus: SpyUI):
     # 1. Arrange
     factory = WorkspaceFactory(tmp_path)
     project_root = (
@@ -52,8 +51,8 @@ def test_init_skips_files_without_docs(tmp_path, monkeypatch, spy_bus: SpyBus):
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         app.run_init()
 
     # 3. Assert - Pump returns No Changes info
-    spy_bus.assert_id_called(L.pump.run.no_changes, level="info")
+    spy_bus.assert_id_called("pump.run.no_changes", level="info")

@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Union, Protocol, Optional
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 
 
 class FileSystemAdapter(Protocol):
@@ -125,11 +124,11 @@ class TransactionManager:
         rebased_ops = self._rebase_ops(self._ops)
         if self.dry_run:
             if rebased_ops:
-                bus.info(L.refactor.run.dry_run_header, count=len(rebased_ops))
+                ui.info("refactor.run.dry_run_header", count=len(rebased_ops))
                 for op in rebased_ops:
-                    bus.info(f"  {op.describe()}")
+                    ui.info(f"  {op.describe()}")
             else:
-                bus.info(L.refactor.run.no_ops)
+                ui.info("refactor.run.no_ops")
             self._ops.clear()
             return
 

@@ -12,7 +12,6 @@ dependencies = [
     "stitcher-common",
     "stitcher-index",
     "stitcher-workspace",
-    "pyneedle-pointer ~= 0.2.0",
     "griffe",
     "networkx",
 ]

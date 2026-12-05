@@ -4,7 +4,7 @@ from typing import Optional
 
 from stitcher.app.core import StitcherApp
 from stitcher.spec.interaction import InteractionHandler
-from stitcher.common.bus import stitcher_operator as nexus
+from stitcher.common.ui import ui
 from stitcher.lang.python import (
     GriffePythonParser,
     PythonTransformer,
@@ -25,7 +25,7 @@ def make_interaction_handler(
     and the user hasn't explicitly disabled it or chosen an auto-resolve flag.
     """
     if sys.stdin.isatty() and not non_interactive and not auto_resolve_mode:
-        renderer = TyperInteractiveRenderer(nexus)
+        renderer = TyperInteractiveRenderer(ui.text)
         return TyperInteractionHandler(renderer)
     return None
 

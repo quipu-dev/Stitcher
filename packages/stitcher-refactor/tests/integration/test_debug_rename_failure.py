@@ -17,12 +17,11 @@ from stitcher.spec import Fingerprint
 BUS_PY_CONTENT = """
 from typing import Any, Optional, Union, Callable
 
-from needle.pointer import SemanticPointer
 from .protocols import Renderer
 
 
 class MessageBus:
-    def __init__(self, operator: Callable[[Union[str, SemanticPointer]], str]):
+    def __init__(self, operator: Callable[[str], str]):
         self._renderer: Optional[Renderer] = None
         self._operator = operator
 
@@ -30,7 +29,7 @@ class MessageBus:
         self._renderer = renderer
 
     def _render(
-        self, level: str, msg_id: Union[str, SemanticPointer], **kwargs: Any
+        self, level: str, msg_id: str, **kwargs: Any
     ) -> None:
         if not self._renderer:
             return
@@ -43,23 +42,23 @@ class MessageBus:
             message = f"<formatting_error for '{str(msg_id)}'>"
         self._renderer.render(message, level)
 
-    def info(self, msg_id: Union[str, SemanticPointer], **kwargs: Any) -> None:
+    def info(self, msg_id: str, **kwargs: Any) -> None:
         self._render("info", msg_id, **kwargs)
 
-    def success(self, msg_id: Union[str, SemanticPointer], **kwargs: Any) -> None:
+    def success(self, msg_id: str, **kwargs: Any) -> None:
         self._render("success", msg_id, **kwargs)
 
-    def warning(self, msg_id: Union[str, SemanticPointer], **kwargs: Any) -> None:
+    def warning(self, msg_id: str, **kwargs: Any) -> None:
         self._render("warning", msg_id, **kwargs)
 
-    def error(self, msg_id: Union[str, SemanticPointer], **kwargs: Any) -> None:
+    def error(self, msg_id: str, **kwargs: Any) -> None:
         self._render("error", msg_id, **kwargs)
 
-    def debug(self, msg_id: Union[str, SemanticPointer], **kwargs: Any) -> None:
+    def debug(self, msg_id: str, **kwargs: Any) -> None:
         self._render("debug", msg_id, **kwargs)
 
     def render_to_string(
-        self, msg_id: Union[str, SemanticPointer], **kwargs: Any
+        self, msg_id: str, **kwargs: Any
     ) -> str:
         template = self._operator(msg_id)
         if template is None:

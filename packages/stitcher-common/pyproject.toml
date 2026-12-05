@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "Common utilities and protocols for Stitcher."
 requires-python = ">=3.10"
 dependencies = [
-    "pyneedle-bus ~= 0.1.1",
 ]
 
 [tool.hatch.build.targets.wheel]

@@ -1,9 +1,8 @@
 from stitcher.test_utils import create_test_app
-from needle.pointer import L
-from stitcher.test_utils import SpyBus, WorkspaceFactory
+from stitcher.test_utils import SpyUI, WorkspaceFactory
 
 
-def test_check_detects_matrix_states(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_check_detects_matrix_states(tmp_path, monkeypatch, spy_bus: SpyUI):
     """
     Verifies that 'check' correctly identifies all 5 states:
     Missing, Pending, Redundant, Conflict, Extra.
@@ -47,19 +46,19 @@ def test_check_detects_matrix_states(tmp_path, monkeypatch, spy_bus: SpyBus):
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is False
 
     # Check for all issue types
-    spy_bus.assert_id_called(L.check.issue.missing, level="warning")
-    spy_bus.assert_id_called(L.check.issue.redundant, level="warning")
+    spy_bus.assert_id_called("check.issue.missing", level="warning")
+    spy_bus.assert_id_called("check.issue.redundant", level="warning")
 
-    spy_bus.assert_id_called(L.check.issue.pending, level="error")
-    spy_bus.assert_id_called(L.check.issue.conflict, level="error")
-    spy_bus.assert_id_called(L.check.issue.extra, level="error")
+    spy_bus.assert_id_called("check.issue.pending", level="error")
+    spy_bus.assert_id_called("check.issue.conflict", level="error")
+    spy_bus.assert_id_called("check.issue.extra", level="error")
 
     # Verify key association
     messages = spy_bus.get_messages()
@@ -70,14 +69,14 @@ def test_check_detects_matrix_states(tmp_path, monkeypatch, spy_bus: SpyBus):
             f"Expected key '{expected_key}' for message '{msg_id}' not found."
         )
 
-    verify_key(L.check.issue.missing, "func_missing")
-    verify_key(L.check.issue.pending, "func_pending")
-    verify_key(L.check.issue.redundant, "func_redundant")
-    verify_key(L.check.issue.conflict, "func_conflict")
-    verify_key(L.check.issue.extra, "func_extra")
+    verify_key("check.issue.missing", "func_missing")
+    verify_key("check.issue.pending", "func_pending")
+    verify_key("check.issue.redundant", "func_redundant")
+    verify_key("check.issue.conflict", "func_conflict")
+    verify_key("check.issue.extra", "func_extra")
 
 
-def test_check_passes_when_synced(tmp_path, monkeypatch, spy_bus: SpyBus):
+def test_check_passes_when_synced(tmp_path, monkeypatch, spy_bus: SpyUI):
     # 1. Arrange
     factory = WorkspaceFactory(tmp_path)
     project_root = (
@@ -93,16 +92,16 @@ def test_check_passes_when_synced(tmp_path, monkeypatch, spy_bus: SpyBus):
     app = create_test_app(root_path=project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert success is True
-    spy_bus.assert_id_called(L.check.run.success, level="success")
+    spy_bus.assert_id_called("check.run.success", level="success")
 
 
 def test_check_command_detects_circular_dependency(
-    tmp_path, monkeypatch, spy_bus: SpyBus
+    tmp_path, monkeypatch, spy_bus: SpyUI
 ):
     # 1. Arrange
     # Corrected: Using tmp_path to ensure isolation and prevent root pollution
@@ -139,13 +138,13 @@ def test_check_command_detects_circular_dependency(
     app = create_test_app(project_root)
 
     # 2. Act
-    with spy_bus.patch(monkeypatch, "stitcher.common.bus"):
+    with spy_bus.patch(monkeypatch, "stitcher.common.ui"):
         success = app.run_check()
 
     # 3. Assert
     assert not success
-    spy_bus.assert_id_called(L.check.run.fail, level="error")
-    spy_bus.assert_id_called(L.check.architecture.circular_dependency, level="error")
+    spy_bus.assert_id_called("check.run.fail", level="error")
+    spy_bus.assert_id_called("check.architecture.circular_dependency", level="error")
 
     # Check the message context
     messages = spy_bus.get_messages()
@@ -153,7 +152,7 @@ def test_check_command_detects_circular_dependency(
         (
             m
             for m in messages
-            if m["id"] == str(L.check.architecture.circular_dependency)
+            if m["id"] == str("check.architecture.circular_dependency")
         ),
         None,
     )

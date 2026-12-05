@@ -1,5 +1,4 @@
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.index.db import DatabaseManager
 from stitcher.index.indexer import FileIndexer
 from stitcher.workspace import Workspace
@@ -18,11 +17,11 @@ class IndexRunner:
         # Discover files using the workspace
         files_to_index = workspace.discover_files()
 
-        bus.info(L.index.run.start)
+        ui.info("index.run.start")
         stats = self.indexer.index_files(files_to_index)
 
-        bus.success(
-            L.index.run.complete,
+        ui.success(
+            "index.run.complete",
             added=stats["added"],
             updated=stats["updated"],
             deleted=stats["deleted"],
@@ -34,10 +33,10 @@ class IndexRunner:
             # Report the first detailed error to give the user immediate context
             if stats["error_details"]:
                 path, err = stats["error_details"][0]
-                bus.error(L.error.generic, error=f"Failed to parse {path}: {err}")
+                ui.error("error.generic", error=f"Failed to parse {path}: {err}")
             else:
-                bus.error(
-                    L.error.generic,
+                ui.error(
+                    "error.generic",
                     error=f"Failed to index {stats['errors']} file(s). Check logs for details.",
                 )
             stats["success"] = False

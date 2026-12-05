@@ -1,8 +1,7 @@
 from pathlib import Path
 from typing import List, Optional, Tuple, Dict, Any
 
-from stitcher.common.bus import bus
-from needle.pointer import L
+from stitcher.common.ui import ui
 from stitcher.spec import (
     LanguageParserProtocol,
     LanguageTransformerProtocol,
@@ -190,7 +189,7 @@ class StitcherApp:
 
     def _configure_and_scan(self, config: StitcherConfig) -> List[ModuleDef]:
         if config.name != "default":
-            bus.info(L.generate.target.processing, name=config.name)
+            ui.info("generate.target.processing", name=config.name)
 
         # Configure Docstring Strategy
         parser, renderer = get_docstring_codec(config.docstring_style)
@@ -235,12 +234,12 @@ class StitcherApp:
             all_generated.extend(paths)
 
         if not found_any and len(configs) == 1 and not tm.dry_run:
-            bus.warning(L.warning.no_files_or_plugins_found)
+            ui.warning("warning.no_files_or_plugins_found")
 
         tm.commit()
 
         if all_generated and not tm.dry_run:
-            bus.success(L.generate.run.complete, count=len(all_generated))
+            ui.success("generate.run.complete", count=len(all_generated))
         return all_generated
 
     def run_init(self) -> None:
@@ -272,7 +271,7 @@ class StitcherApp:
         with self.db_manager.session():
             for config in configs:
                 if config.name != "default":
-                    bus.info(L.generate.target.processing, name=config.name)
+                    ui.info("generate.target.processing", name=config.name)
 
                 # 1. Config Strategy
                 parser, renderer = get_docstring_codec(config.docstring_style)
@@ -350,7 +349,7 @@ class StitcherApp:
           A PumpResult object indicating success and listing files with now-redundant docstrings.
         """
         self.ensure_index_fresh()
-        bus.info(L.pump.run.start)
+        ui.info("pump.run.start")
         configs, _ = self._load_configs()
         tm = TransactionManager(self.root_path, dry_run=dry_run)
 
@@ -434,9 +433,9 @@ class StitcherApp:
         tm.commit()
 
         if all_modified and not tm.dry_run:
-            bus.success(L.inject.run.complete, count=len(all_modified))
+            ui.success("inject.run.complete", count=len(all_modified))
         elif not found_any_docs and not tm.dry_run:
-            bus.info(L.inject.no_docs_found)
+            ui.info("inject.no_docs_found")
 
         return all_modified
 
@@ -473,7 +472,7 @@ class StitcherApp:
         self.ensure_index_fresh()
         configs, _ = self._load_configs()
         if not configs:
-            bus.error(L.error.config.not_found)
+            ui.error("error.config.not_found")
             return False
         config_to_use = configs[0]
 
