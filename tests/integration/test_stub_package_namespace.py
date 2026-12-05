@@ -94,4 +94,7 @@ reveal_type(plugin_function)
     assert "my_project.core.CoreModel" in result.stdout
 
     # Assert that the type from the RUNTIME package was also resolved
-    assert "def () -> builtins.bool" in result.stdout
+    assert (
+        "def () -> builtins.bool" in result.stdout
+        or "def () -> bool" in result.stdout
+    )

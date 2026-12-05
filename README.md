@@ -26,7 +26,7 @@ This approach solves several common problems in Python development:
 -   **🔍 Consistency Checking:** A powerful `check` command verifies that your code's structure hasn't diverged from its documentation, detecting signature changes, missing docs, and dangling docs.
 -   **🔌 Plugin System:** Define and document functions from external or dynamic sources and stitch them into your project's type stubs.
 -   **⚙️ Flexible Configuration:** Configure everything through `pyproject.toml`, with support for monorepos and multiple generation targets.
--   ** ciclo de vida completo:** Supports the full lifecycle: `init` to extract, `generate` to build, `strip` to clean, `hydrate` to update, and `eject` to move docs back into code if you decide to stop using Stitcher.
+-   **Full Lifecycle:** Supports the full lifecycle: `init` to extract, `generate` to build, `strip` to clean, `pump` to update, and `inject` to move docs back into code if you decide to stop using Stitcher.
 
 ## Core Workflow
 
@@ -103,16 +103,16 @@ All commands are run from the root of your project (where `pyproject.toml` is lo
 -   `stitcher check`
     Verifies consistency between your source code, signatures, and documentation files. Exits with a non-zero status code if critical issues are found, making it ideal for CI.
 
--   `stitcher hydrate`
+-   `stitcher pump`
     Scans the source code for any *new* docstrings and merges them into the existing `.stitcher.yaml` files. This is useful when you add new code and write the initial docstrings in the code itself.
-    -   `--strip`: After a successful hydration, remove the docstrings from the source code.
+    -   `--strip`: After a successful pump, remove the docstrings from the source code.
     -   `--force`: If a docstring exists in both code and YAML but the content differs, the version from the code wins.
     -   `--reconcile`: If a conflict occurs, the version from the YAML file wins (the source code version is ignored).
 
 -   `stitcher strip`
     Removes all docstrings from all source files defined in your configuration. **This is a destructive action; ensure your code is under version control.**
 
--   `stitcher eject`
+-   `stitcher inject`
     The "undo" operation. This command injects the documentation from all `.stitcher.yaml` files back into your `.py` source files. This is useful if you want to stop using Stitcher.
 
 ## Configuration
