@@ -14,6 +14,7 @@ dependencies = [
     "stitcher-python",
     "stitcher-analysis",
     "stitcher-cli",
+    "stitcher-docs",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -24,3 +25,4 @@ stitcher-core = { workspace = true }
 stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
 stitcher-cli = { workspace = true }
+stitcher-docs = { workspace = true }

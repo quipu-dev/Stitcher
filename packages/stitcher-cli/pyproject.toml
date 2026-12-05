@@ -11,6 +11,7 @@ dependencies = [
     "stitcher-core",
     "stitcher-python",
     "stitcher-analysis",
+    "stitcher-docs",
     "typer",
     "tomli>=2.0.1; python_version < '3.11'",
 ]
@@ -26,3 +27,4 @@ include = ["/src/stitcher/cli/assets"]
 stitcher-core = { workspace = true }
 stitcher-python = { workspace = true }
 stitcher-analysis = { workspace = true }
+stitcher-docs = { workspace = true }

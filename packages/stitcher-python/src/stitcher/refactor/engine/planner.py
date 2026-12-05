@@ -24,11 +24,16 @@ from stitcher.refactor.intent import (
     LockPathUpdateIntent,
 )
 from .renamer import GlobalBatchRenamer
-from stitcher.lang.sidecar import (
-    SidecarTransformer,
-    SidecarTransformContext,
-    SidecarAdapter,
-)
+try:
+    from stitcher.lang.sidecar import (
+        SidecarTransformer,
+        SidecarTransformContext,
+        SidecarAdapter,
+    )
+except ImportError:  # docs support is an optional package
+    SidecarTransformer = None  # type: ignore[assignment]
+    SidecarTransformContext = None  # type: ignore[assignment]
+    SidecarAdapter = None  # type: ignore[assignment]
 from stitcher.lang.python.uri import PythonURIGenerator
 from ..utils import path_to_fqn
 from stitcher.spec import Fingerprint
@@ -72,10 +77,20 @@ class Planner:
             if isinstance(intent, SidecarUpdateIntent):
                 sidecar_updates[intent.sidecar_path].append(intent)
 
-        sidecar_adapter = SidecarAdapter(ctx.workspace.root_path, ctx.uri_generator)
-        sidecar_transformer = SidecarTransformer(ctx.uri_generator)
+        if (
+            sidecar_updates
+            and SidecarAdapter is not None
+            and SidecarTransformer is not None
+            and SidecarTransformContext is not None
+        ):
+            sidecar_adapter = SidecarAdapter(
+                ctx.workspace.root_path, ctx.uri_generator
+            )
+            sidecar_transformer = SidecarTransformer(ctx.uri_generator)
 
         for path, intents in sidecar_updates.items():
+            if SidecarAdapter is None:
+                break
             if path.suffix not in [".yaml", ".yml"]:
                 continue
 

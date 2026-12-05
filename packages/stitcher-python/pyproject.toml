@@ -12,7 +12,6 @@ dependencies = [
     "stitcher-analysis",
     "libcst>=1.1.0",
     "griffe>=0.36.0",
-    "ruamel.yaml>=0.17.0",
     "tomli>=2.0.1; python_version < '3.11'",
 ]
 

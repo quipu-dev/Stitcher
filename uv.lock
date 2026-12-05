@@ -13,6 +13,7 @@ members = [
     "stitcher-analysis",
     "stitcher-cli",
     "stitcher-core",
+    "stitcher-docs",
     "stitcher-monorepo",
     "stitcher-python",
     "stitcher-test-utils",
@@ -681,6 +682,7 @@ source = { editable = "packages/stitcher-cli" }
 dependencies = [
     { name = "stitcher-analysis" },
     { name = "stitcher-core" },
+    { name = "stitcher-docs" },
     { name = "stitcher-python" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
     { name = "typer" },
@@ -690,6 +692,7 @@ dependencies = [
 requires-dist = [
     { name = "stitcher-analysis", editable = "packages/stitcher-analysis" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
+    { name = "stitcher-docs", editable = "packages/stitcher-docs" },
     { name = "stitcher-python", editable = "packages/stitcher-python" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0.1" },
     { name = "typer" },
@@ -707,6 +710,23 @@ dependencies = [
 requires-dist = [{ name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0.1" }]
 
 [[package]]
+name = "stitcher-docs"
+version = "0.1.0"
+source = { editable = "packages/stitcher-docs" }
+dependencies = [
+    { name = "ruamel-yaml" },
+    { name = "stitcher-core" },
+    { name = "stitcher-python" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "ruamel-yaml", specifier = ">=0.17.0" },
+    { name = "stitcher-core", editable = "packages/stitcher-core" },
+    { name = "stitcher-python", editable = "packages/stitcher-python" },
+]
+
+[[package]]
 name = "stitcher-monorepo"
 version = "0.1.0"
 source = { virtual = "." }
@@ -714,6 +734,7 @@ dependencies = [
     { name = "stitcher-analysis" },
     { name = "stitcher-cli" },
     { name = "stitcher-core" },
+    { name = "stitcher-docs" },
     { name = "stitcher-python" },
     { name = "stitcher-test-utils" },
 ]
@@ -729,6 +750,7 @@ dev = [
     { name = "stitcher-analysis" },
     { name = "stitcher-cli" },
     { name = "stitcher-core" },
+    { name = "stitcher-docs" },
     { name = "stitcher-python" },
     { name = "stitcher-test-utils" },
 ]
@@ -747,6 +769,8 @@ requires-dist = [
     { name = "stitcher-cli", marker = "extra == 'dev'", editable = "packages/stitcher-cli" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
     { name = "stitcher-core", marker = "extra == 'dev'", editable = "packages/stitcher-core" },
+    { name = "stitcher-docs", editable = "packages/stitcher-docs" },
+    { name = "stitcher-docs", marker = "extra == 'dev'", editable = "packages/stitcher-docs" },
     { name = "stitcher-python", editable = "packages/stitcher-python" },
     { name = "stitcher-python", marker = "extra == 'dev'", editable = "packages/stitcher-python" },
     { name = "stitcher-test-utils", editable = "packages/stitcher-test-utils" },
@@ -761,7 +785,6 @@ source = { editable = "packages/stitcher-python" }
 dependencies = [
     { name = "griffe" },
     { name = "libcst" },
-    { name = "ruamel-yaml" },
     { name = "stitcher-analysis" },
     { name = "stitcher-core" },
     { name = "tomli", marker = "python_full_version < '3.11'" },
@@ -771,7 +794,6 @@ dependencies = [
 requires-dist = [
     { name = "griffe", specifier = ">=0.36.0" },
     { name = "libcst", specifier = ">=1.1.0" },
-    { name = "ruamel-yaml", specifier = ">=0.17.0" },
     { name = "stitcher-analysis", editable = "packages/stitcher-analysis" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
     { name = "tomli", marker = "python_full_version < '3.11'", specifier = ">=2.0.1" },
@@ -786,6 +808,7 @@ dependencies = [
     { name = "stitcher-analysis" },
     { name = "stitcher-cli" },
     { name = "stitcher-core" },
+    { name = "stitcher-docs" },
     { name = "stitcher-python" },
     { name = "tomli-w" },
 ]
@@ -796,6 +819,7 @@ requires-dist = [
     { name = "stitcher-analysis", editable = "packages/stitcher-analysis" },
     { name = "stitcher-cli", editable = "packages/stitcher-cli" },
     { name = "stitcher-core", editable = "packages/stitcher-core" },
+    { name = "stitcher-docs", editable = "packages/stitcher-docs" },
     { name = "stitcher-python", editable = "packages/stitcher-python" },
     { name = "tomli-w" },
 ]
