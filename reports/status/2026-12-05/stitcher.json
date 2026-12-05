@@ -2,17 +2,17 @@
   "schema": "stitcher.status.v1",
   "workspace": "stitcher-python",
   "language": "python",
-  "generated_at": "2026-12-05T10:17:14+00:00",
+  "generated_at": "2026-12-05T10:20:53+00:00",
   "summary": {
-    "files": 191,
-    "symbols": 2709,
-    "references": 7971,
-    "all_files": 310,
-    "all_references": 13627,
-    "resolved_references": 3580,
-    "resolution_rate": 0.4491,
+    "files": 192,
+    "symbols": 2728,
+    "references": 8017,
+    "all_files": 311,
+    "all_references": 13693,
+    "resolved_references": 3610,
+    "resolution_rate": 0.4503,
     "test_files": 119,
-    "test_reference_ratio": 0.4151,
+    "test_reference_ratio": 0.4145,
     "cycles_all": 0,
     "cycles_value": 0,
     "type_split": false
@@ -162,7 +162,7 @@
         "kind": "workspace"
       },
       "metrics": {
-        "test_reference_ratio": 0.4151
+        "test_reference_ratio": 0.4145
       },
       "evidence": [],
       "suggestion": "测试引用占比超过 40%，状态指标可能被测试放大；默认已排除测试，可用 --include-tests 对比。"
@@ -291,11 +291,11 @@
       },
       {
         "path": "packages/stitcher-application/src/stitcher/__init__.py",
-        "refs": 299
+        "refs": 302
       },
       {
         "path": "packages/stitcher-common/src/stitcher/common/bus.py",
-        "refs": 145
+        "refs": 167
       },
       {
         "path": "packages/stitcher-common/src/stitcher/common/transaction.py",
@@ -315,15 +315,15 @@
       },
       {
         "path": "packages/stitcher-workspace/src/stitcher/workspace/__init__.py",
-        "refs": 85
+        "refs": 86
       },
       {
         "path": "packages/stitcher-lang-python/src/stitcher/lang/python/analysis/models.py",
         "refs": 75
       },
       {
-        "path": "packages/stitcher-common/src/stitcher/common/__init__.py",
-        "refs": 70
+        "path": "packages/stitcher-analysis/src/stitcher/analysis/status/models.py",
+        "refs": 69
       }
     ],
     "top_fan_in_symbols": [

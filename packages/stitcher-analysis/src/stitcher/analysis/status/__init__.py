@@ -8,6 +8,7 @@ from .models import (
     SymbolInfo,
 )
 from .render import to_json, to_markdown
+from .sdk import StatusReader
 from .snapshot import (
     is_test_path,
     snapshot_from_index,
@@ -19,6 +20,7 @@ __all__ = [
     "FileInfo",
     "Finding",
     "ReferenceInfo",
+    "StatusReader",
     "StatusReport",
     "StatusSnapshot",
     "SymbolInfo",

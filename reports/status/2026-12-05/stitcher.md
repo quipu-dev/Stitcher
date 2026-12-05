@@ -1,20 +1,20 @@
 # 代码库状态：stitcher-python
 
 - 语言：`python`
-- 生成时间：2026-12-05T10:17:20+00:00
+- 生成时间：2026-12-05T10:20:53+00:00
 - Schema：`stitcher.status.v1`
 
 ## 概览
 
 | 指标 | 数值 |
 |---|---|
-| 文件 | 191 |
-| 符号 | 2709 |
-| 引用 | 7971 |
-| 已解析引用 | 3580 |
-| 解析率 | 44.9% |
+| 文件 | 192 |
+| 符号 | 2728 |
+| 引用 | 8017 |
+| 已解析引用 | 3610 |
+| 解析率 | 45.0% |
 | 测试文件 | 119 |
-| 测试引用占比 | 41.5% |
+| 测试引用占比 | 41.4% |
 | 环（全部边） | 0 |
 | 环（value-only） | 0 |
 | type/value 分边 | 否 |
@@ -66,15 +66,15 @@
 | 文件 | 引用数 |
 |---|---|
 | `packages/stitcher-spec/src/stitcher/spec/__init__.py` | 664 |
-| `packages/stitcher-application/src/stitcher/__init__.py` | 299 |
-| `packages/stitcher-common/src/stitcher/common/bus.py` | 145 |
+| `packages/stitcher-application/src/stitcher/__init__.py` | 302 |
+| `packages/stitcher-common/src/stitcher/common/bus.py` | 167 |
 | `packages/stitcher-common/src/stitcher/common/transaction.py` | 113 |
 | `packages/stitcher-refactor/src/stitcher/refactor/intent.py` | 104 |
 | `packages/stitcher-analysis/src/stitcher/analysis/schema/__init__.py` | 89 |
 | `packages/stitcher-spec/src/stitcher/spec/index.py` | 88 |
-| `packages/stitcher-workspace/src/stitcher/workspace/__init__.py` | 85 |
+| `packages/stitcher-workspace/src/stitcher/workspace/__init__.py` | 86 |
 | `packages/stitcher-lang-python/src/stitcher/lang/python/analysis/models.py` | 75 |
-| `packages/stitcher-common/src/stitcher/common/__init__.py` | 70 |
+| `packages/stitcher-analysis/src/stitcher/analysis/status/models.py` | 69 |
 
 ## Fan-in（符号）
 
