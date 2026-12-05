@@ -14,3 +14,4 @@
 | [ADR-008](ADR-008-remove-docs-stubgen-lock.md) | 移除文档子系统、stubgen 与 stitcher.lock | Accepted |
 | [ADR-009](ADR-009-typescript-status-bridge.md) | TypeScript 状态桥接（stitcher-ts） | Accepted |
 | [ADR-010](ADR-010-map-only-ai-refactoring.md) | Stitcher 只提供地图，重构由 AI 完成 | Accepted |
+| [ADR-011](ADR-011-typescript-map-provider.md) | TypeScript 地图提供者与组合式地图契约 | Accepted |
