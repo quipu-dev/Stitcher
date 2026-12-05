@@ -106,6 +106,8 @@ scan_paths = ["src"]
 
 When `scan_paths` is empty, Stitcher discovers packages from the workspace.
 
+Architecture decisions: [docs/adr](docs/adr/README.md)
+
 ## License
 
 This project is licensed under the Apache License, Version 2.0. See the

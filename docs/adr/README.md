@@ -1,0 +1,15 @@
+# Architecture Decision Records
+
+本目录保存 Stitcher 的架构决策记录（ADR）。路线图不在本仓库维护；这里只记录已经接受或已被取代的决策。
+
+| ADR | 标题 | 状态 |
+|---|---|---|
+| [ADR-001](ADR-001-product-definition.md) | 产品定义为“代码库地图 + 三个消费者” | Accepted |
+| [ADR-002](ADR-002-sidecar-freeze.md) | sidecar 冻结为插件，文档建模为符号绑定 | Superseded by ADR-008 |
+| [ADR-003](ADR-003-remove-bus-pyneedle.md) | 移除 message bus 与 pyneedle | Accepted |
+| [ADR-004](ADR-004-typescript-ts-morph.md) | TypeScript 使用 ts-morph，暂不引入 SCIP | Accepted |
+| [ADR-005](ADR-005-package-collapse.md) | 保留 monorepo，收缩发行包 | Partially superseded by ADR-009 |
+| [ADR-006](ADR-006-script-emission.md) | 变更计划生成独立脚本 | Accepted |
+| [ADR-007](ADR-007-edit-plan-emission.md) | P3 用 EditPlan 冻结解析结果 | Accepted |
+| [ADR-008](ADR-008-remove-docs-stubgen-lock.md) | 移除文档子系统、stubgen 与 stitcher.lock | Accepted |
+| [ADR-009](ADR-009-typescript-status-bridge.md) | TypeScript 状态桥接（stitcher-ts） | Accepted |

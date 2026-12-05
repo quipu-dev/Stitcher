@@ -87,6 +87,8 @@ scan_paths = ["src"]
 
 当 `scan_paths` 为空时，Stitcher 从工作区自动发现包。
 
+架构决策记录：[docs/adr](docs/adr/README.md)
+
 ## 许可证
 
 本项目采用 Apache License, Version 2.0 许可证。详情请参阅 [LICENSE](./LICENSE) 文件。
