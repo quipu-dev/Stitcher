@@ -39,6 +39,34 @@ function readPackageType(root) {
   }
 }
 
+function readScope(ts, root, tsconfig, source) {
+  if (!tsconfig) {
+    return { source: 'synthesized', include: ['.'], exclude: [] };
+  }
+  try {
+    const parsed = ts.readConfigFile(tsconfig, ts.sys.readFile);
+    const config = parsed.config || {};
+    const normalize = (value) =>
+      (Array.isArray(value) ? value : [])
+        .map((entry) => {
+          const absolute = path.resolve(path.dirname(tsconfig), entry);
+          const relative = relativeOrNull(root, absolute);
+          if (relative !== null) return relative;
+          // Never leak an absolute or parent-escaping pattern into the map.
+          return path.isAbsolute(entry) || entry.startsWith('..') ? null : entry;
+        })
+        .filter((entry) => entry !== null);
+    return {
+      source,
+      include: normalize(config.include),
+      exclude: normalize(config.exclude),
+      include_defaulted: config.include === undefined,
+    };
+  } catch {
+    return { source, include: [], exclude: [], include_defaulted: true };
+  }
+}
+
 function relativeOrNull(root, value) {
   if (!value) return null;
   const absolute = path.resolve(value);
@@ -119,6 +147,7 @@ export function collectProject({ root, tsconfig, tsMorphFrom, language = 'auto' 
     SyntaxKind: tsMorph.SyntaxKind,
     VariableDeclarationKind: tsMorph.VariableDeclarationKind,
     declToId,
+    moduleIdByFile,
     relOf,
     fileIdOf,
     moduleKindOf,
@@ -161,8 +190,23 @@ export function collectProject({ root, tsconfig, tsMorphFrom, language = 'auto' 
         .map((file) => file.language),
     ),
   ].sort();
+  const callRows = referenceResult.references.filter(
+    (row) => row.kind === 'call',
+  ).length;
+  const globRows = referenceResult.references.filter(
+    (row) => row.kind === 'glob',
+  ).length;
   const profileOptions = {
     config_source: configSource,
+    scope: readScope(ts, root, tsconfig, configSource),
+    call_scope: 'all',
+    call_coverage: {
+      rows: callRows,
+      internal: referenceResult.callStats.internal,
+      external: referenceResult.callStats.external,
+      unresolved: referenceResult.callStats.unresolved,
+      glob: globRows,
+    },
     allow_js: true,
     source_languages: sourceLanguages,
     module_resolution: moduleResolutionName(ts, options),
@@ -210,7 +254,10 @@ export function collectProject({ root, tsconfig, tsMorphFrom, language = 'auto' 
       calls:
         referenceResult.callStats.internal +
         referenceResult.callStats.external +
-        referenceResult.callStats.unresolved,
+        referenceResult.callStats.unresolved +
+        referenceResult.callStats.glob,
+      call_rows: callRows,
+      glob_rows: globRows,
       jsx_tags:
         referenceResult.jsxStats.internal +
         referenceResult.jsxStats.external +

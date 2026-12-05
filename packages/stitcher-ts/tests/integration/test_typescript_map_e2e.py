@@ -68,7 +68,7 @@ def test_typescript_map_end_to_end(tmp_path):
     ).export_map(out_dir=root / ".stitcher" / "map", output_format="both")
 
     data = json.loads((target / "manifest.json").read_text())
-    assert data["profile"] == "stitcher.map.typescript.v1"
+    assert data["profile"] == "stitcher.map.typescript.v2"
     assert data["counts"]["files"] >= 4
     assert data["counts"]["references"] >= 4
     assert data["counts"]["scopes"] >= 4
@@ -96,6 +96,6 @@ def test_typescript_map_end_to_end(tmp_path):
     assert any(ref["edge_kind"] == "jsx" for ref in references)
     assert any(ref["edge_kind"] == "inherits" for ref in references)
 
-    assert manifest.profile == "stitcher.map.typescript.v1"
+    assert manifest.profile == "stitcher.map.typescript.v2"
     for path in target.rglob("*.json*"):
         assert str(root) not in path.read_text(encoding="utf-8")

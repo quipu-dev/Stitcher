@@ -17,3 +17,4 @@
 | [ADR-011](ADR-011-typescript-map-provider.md) | TypeScript 地图提供者与组合式地图契约 | Accepted |
 | [ADR-012](ADR-012-javascript-map-support.md) | JavaScript 支持复用 TS/JS family profile | Accepted |
 | [ADR-013](ADR-013-remove-legacy-refactor-paths.md) | 删除 legacy 重构路径 | Accepted |
+| [ADR-014](ADR-014-typescript-map-v2-contract.md) | TypeScript 地图 v2 契约 | Accepted |

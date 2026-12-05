@@ -109,7 +109,7 @@ The default `.stitcher/map` output writes its own `.gitignore`; a custom
 `--out` directory is left untouched.
 
 The manifest carries a `profile` (for example
-`stitcher.map.typescript.v1`), language-specific `profile_options`, and
+`stitcher.map.typescript.v2`), language-specific `profile_options`, and
 explicit `capabilities` / `unsupported` lists.
 
 

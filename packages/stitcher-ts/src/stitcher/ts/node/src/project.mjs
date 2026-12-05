@@ -131,9 +131,8 @@ export function makeModuleKindOf(root) {
       const parsed = JSON.parse(
         fs.readFileSync(path.join(dir, 'package.json'), 'utf8'),
       );
-      if (parsed.type === 'module' || parsed.type === 'commonjs') {
-        type = parsed.type;
-      }
+      // Node's default for a package without an explicit `type` is CommonJS.
+      type = parsed.type === 'module' ? 'module' : 'commonjs';
     } catch {
       // Not every directory has a package.json.
     }
@@ -142,10 +141,9 @@ export function makeModuleKindOf(root) {
   };
 
   return (filePath) => {
-    if (/\.mjs$/i.test(filePath)) return 'esm';
-    if (/\.cjs$/i.test(filePath)) return 'commonjs';
-    if (!/\.(?:jsx?|tsx?|mts|cts)$/i.test(filePath)) return null;
-    if (/\.(?:tsx?|mts|cts)$/i.test(filePath)) return null;
+    if (/\.mjs$/i.test(filePath) || /\.mts$/i.test(filePath)) return 'esm';
+    if (/\.cjs$/i.test(filePath) || /\.cts$/i.test(filePath)) return 'commonjs';
+    if (!/\.(?:jsx?|tsx?)$/i.test(filePath)) return null;
     let dir = path.dirname(path.resolve(filePath));
     while (dir === rootResolved || dir.startsWith(`${rootResolved}${path.sep}`)) {
       const type = packageType(dir);
@@ -154,6 +152,6 @@ export function makeModuleKindOf(root) {
       if (parent === dir) break;
       dir = parent;
     }
-    return 'commonjs';
+    return null;
   };
 }

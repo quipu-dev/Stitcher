@@ -215,3 +215,6 @@ __marimo__/
 
 # Generated status reports (ephemeral)
 reports/
+
+# Local ts-morph install for integration tests
+.ts-morph-ci/

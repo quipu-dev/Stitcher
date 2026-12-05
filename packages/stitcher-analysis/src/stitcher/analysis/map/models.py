@@ -18,7 +18,7 @@ MAP_SCHEMA = "stitcher.map.v1"
 MAP_FORMAT_VERSION = 1
 
 PYTHON_PROFILE = "stitcher.map.python.v1"
-TYPESCRIPT_PROFILE = "stitcher.map.typescript.v1"
+TYPESCRIPT_PROFILE = "stitcher.map.typescript.v2"
 
 EXPORT_NAMES = ("files", "symbols", "references", "scopes", "edges")
 
@@ -80,6 +80,7 @@ class MapManifest:
     unsupported: List[str]
     counts: Dict[str, int]
     exports: Dict[str, str]
+    exports_meta: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     index: Optional[str] = "index.sqlite"
     profile_options: Dict[str, Any] = field(default_factory=dict)
     schema: str = MAP_SCHEMA
@@ -98,6 +99,7 @@ class MapManifest:
             "counts": dict(self.counts),
             "index": self.index,
             "exports": dict(self.exports),
+            "exports_meta": dict(self.exports_meta),
             "profile_options": dict(self.profile_options),
         }
 

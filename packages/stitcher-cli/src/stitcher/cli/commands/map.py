@@ -9,6 +9,30 @@ from stitcher.ts import TypeScriptStatusError, TypeScriptStatusService
 from stitcher.workspace import WorkspaceNotFoundError
 
 
+def _warn_formatter_ignore(root: Path) -> None:
+    """Warn when a target formatter would rewrite the generated map.
+
+    The map writer cannot know every formatter configuration.  Biome (and
+    similar tools) do not read ``.gitignore`` by default, so the generated
+    ``manifest.json`` would be reformatted on the next ``pnpm verify``.
+    """
+    config = root / "biome.json"
+    if not config.is_file():
+        return
+    try:
+        text = config.read_text(encoding="utf-8")
+    except OSError:
+        return
+    if ".stitcher" in text:
+        return
+    typer.secho(
+        "提示：目标仓库的 biome.json 未忽略 .stitcher/**；地图文件可能被格式化器重写。"
+        "建议把 .stitcher/** 加入 files.ignore。",
+        err=True,
+        fg=typer.colors.YELLOW,
+    )
+
+
 def map_export_command(
     out: Optional[Path] = typer.Option(
         None,
@@ -97,6 +121,9 @@ def map_export_command(
             fg=typer.colors.RED,
         )
         raise typer.Exit(code=1)
+
+    if language in {"ts", "js"}:
+        _warn_formatter_ignore(root_path)
 
     typer.echo(
         "files={files} symbols={symbols} references={references} "

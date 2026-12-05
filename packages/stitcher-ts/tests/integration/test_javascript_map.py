@@ -125,7 +125,7 @@ def test_javascript_commonjs_map(tmp_path):
         and ref["resolution"] == "internal"
         for ref in require_refs
     )
-    export_refs = [ref for ref in references if ref["kind"] == "export"]
+    export_refs = [ref for ref in references if ref["kind"] == "export_clause"]
     assert export_refs
     assert any(
         ref["imported_name"] == "OldHelper"

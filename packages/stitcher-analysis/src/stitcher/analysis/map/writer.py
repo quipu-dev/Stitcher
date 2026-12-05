@@ -7,6 +7,7 @@ callers hand it rows that already match their profile.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 from dataclasses import dataclass, field
@@ -134,11 +135,19 @@ class MapWriter:
             sqlite_path.unlink()
 
         exports: Dict[str, str] = {}
+        exports_meta: Dict[str, Dict[str, Any]] = {}
         if output_format in {"both", "jsonl"}:
             for name in EXPORT_NAMES:
                 relative = f"exports/{name}.jsonl"
                 self._write_jsonl(exports_dir / f"{name}.jsonl", records[name])
                 exports[name] = safe_relative_path(relative, "export path")
+                payload = (exports_dir / f"{name}.jsonl").read_bytes()
+                exports_meta[name] = {
+                    "path": exports[name],
+                    "rows": len(records[name]),
+                    "bytes": len(payload),
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                }
 
         index_path: Optional[str] = None
         if output_format in {"both", "sqlite"}:
@@ -162,6 +171,7 @@ class MapWriter:
             unsupported=list(self.envelope.unsupported),
             counts={name: len(records[name]) for name in EXPORT_NAMES},
             exports=exports,
+            exports_meta=exports_meta,
             index=index_path,
             profile_options=dict(self.envelope.profile_options),
             schema=self.envelope.schema,

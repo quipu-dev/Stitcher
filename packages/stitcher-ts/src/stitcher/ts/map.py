@@ -24,11 +24,11 @@ from stitcher.analysis.map import (
 TS_CAPABILITIES = [
     "references",
     "scopes",
-    "aliases",
     "imports",
     "reexports",
     "type_edges",
     "jsx",
+    "glob_dependencies",
 ]
 
 TS_UNSUPPORTED = [
@@ -38,6 +38,8 @@ TS_UNSUPPORTED = [
     "project_references",
     "jsdoc_type_edges",
     "bundler_aliases",
+    "glob_expansion",
+    "external_call_identity",
 ]
 
 TS_SQLITE_SQL = """
@@ -71,7 +73,6 @@ CREATE TABLE symbols (
     exported INTEGER NOT NULL,
     is_default INTEGER NOT NULL,
     is_type_only INTEGER NOT NULL,
-    alias_target_id TEXT,
     visibility TEXT,
     is_ambient INTEGER NOT NULL,
     is_declared INTEGER NOT NULL,
@@ -90,6 +91,8 @@ CREATE TABLE scopes (
     start_col INTEGER NOT NULL,
     end_line INTEGER NOT NULL,
     end_col INTEGER NOT NULL,
+    id_kind TEXT NOT NULL,
+    anchor_symbol_id TEXT,
     bindings_json TEXT NOT NULL
 );
 
@@ -97,8 +100,7 @@ CREATE TABLE scope_bindings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     scope_id TEXT NOT NULL,
     name TEXT NOT NULL,
-    target_id TEXT,
-    target_fqn TEXT
+    target_id TEXT
 );
 
 CREATE TABLE "references" (
@@ -157,6 +159,7 @@ CREATE INDEX idx_ts_files_path ON files(path);
 CREATE INDEX idx_ts_symbols_file ON symbols(file_id);
 CREATE INDEX idx_ts_symbols_fqn ON symbols(canonical_fqn);
 CREATE INDEX idx_ts_scopes_file ON scopes(file_id);
+CREATE INDEX idx_ts_scopes_anchor ON scopes(anchor_symbol_id);
 CREATE INDEX idx_ts_bindings_scope ON scope_bindings(scope_id);
 CREATE INDEX idx_ts_refs_target ON "references"(target_id);
 CREATE INDEX idx_ts_refs_source ON "references"(source_file_id);
@@ -202,6 +205,12 @@ def _validate_rows(rows: Dict[str, List[Dict[str, Any]]]) -> None:
         if not row.get("range"):
             raise MapError(f"symbol {row.get('id')} is missing range")
 
+    for row in rows["scopes"]:
+        if row.get("id_kind") not in {"named", "anonymous"}:
+            raise MapError(
+                f"scope {row.get('id')} has invalid id_kind: {row.get('id_kind')!r}"
+            )
+
     for row in rows["references"]:
         if not row.get("range"):
             raise MapError("reference row is missing range")
@@ -211,6 +220,7 @@ def _validate_rows(rows: Dict[str, List[Dict[str, Any]]]) -> None:
             "unresolved",
             "asset",
             "internal-not-loaded",
+            "pattern",
         }:
             raise MapError(
                 f"reference has invalid resolution: {row.get('resolution')!r}"
@@ -248,7 +258,7 @@ def _write_sqlite(
         conn.executemany(
             """
             INSERT INTO symbols VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
             """,
             [
@@ -267,7 +277,6 @@ def _write_sqlite(
                     int(bool(row.get("exported"))),
                     int(bool(row.get("is_default"))),
                     int(bool(row.get("is_type_only"))),
-                    row.get("alias_target_id"),
                     row.get("visibility"),
                     int(bool(row.get("is_ambient"))),
                     int(bool(row.get("is_declared"))),
@@ -278,7 +287,7 @@ def _write_sqlite(
             ],
         )
         conn.executemany(
-            "INSERT INTO scopes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO scopes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
                     row["id"],
@@ -291,6 +300,8 @@ def _write_sqlite(
                     row["range"]["start"][1],
                     row["range"]["end"][0],
                     row["range"]["end"][1],
+                    row.get("id_kind") or "anonymous",
+                    row.get("anchor_symbol_id"),
                     json.dumps(row.get("bindings") or {}, sort_keys=True),
                 )
                 for row in rows["scopes"]
@@ -299,13 +310,12 @@ def _write_sqlite(
         binding_rows = []
         for scope in rows["scopes"]:
             for name, target in (scope.get("bindings") or {}).items():
-                if isinstance(target, str) and target.startswith("ts://"):
-                    binding_rows.append((scope["id"], name, target, None))
-                else:
-                    binding_rows.append((scope["id"], name, None, target))
+                binding_rows.append(
+                    (scope["id"], name, target if isinstance(target, str) else None)
+                )
         conn.executemany(
-            "INSERT INTO scope_bindings (scope_id, name, target_id, target_fqn) "
-            "VALUES (?, ?, ?, ?)",
+            "INSERT INTO scope_bindings (scope_id, name, target_id) "
+            "VALUES (?, ?, ?)",
             binding_rows,
         )
         conn.executemany(

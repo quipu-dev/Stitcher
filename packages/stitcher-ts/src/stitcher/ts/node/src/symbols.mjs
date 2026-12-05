@@ -17,6 +17,22 @@ function hashText(text) {
   return `sha256:${createHash('sha256').update(text, 'utf8').digest('hex')}`;
 }
 
+// Map `files.lines` counts content lines, matching Python's
+// `len(text.splitlines())`: a trailing newline does not add a final line.
+function lineCount(text) {
+  if (!text) return 0;
+  const parts = text.split('\n');
+  return text.endsWith('\n') ? parts.length - 1 : parts.length;
+}
+
+function lastLineLength(text) {
+  if (!text) return 0;
+  const end = text.endsWith('\n') ? text.length - 1 : text.length;
+  const start = text.lastIndexOf('\n', end - 1) + 1;
+  const last = text.slice(start, end);
+  return last.endsWith('\r') ? last.length - 1 : last.length;
+}
+
 export function collectSymbols({
   sourceFiles,
   Node,
@@ -121,7 +137,6 @@ export function collectSymbols({
       exported: !!opts.exported,
       is_default: !!opts.isDefault,
       is_type_only: !!opts.isTypeOnly,
-      alias_target_id: null,
       visibility: opts.visibility ?? 'public',
       is_ambient: !!opts.isAmbient,
       is_declared: !!opts.isDeclared,
@@ -149,7 +164,7 @@ export function collectSymbols({
       package: packageOf(filePath),
       content_hash: hashText(text),
       bytes: Buffer.byteLength(text),
-      lines: text ? text.split('\n').length : 0,
+      lines: lineCount(text),
       is_test: isTestFile(relative),
       is_declaration: declaration,
       is_generated: isGeneratedFile(relative, text),
@@ -170,13 +185,15 @@ export function collectSymbols({
       logical_path: '<module>',
       range: {
         start: [1, 0],
-        end: [text ? text.split('\n').length : 0, 0],
+        end: [
+          Math.max(1, lineCount(text)),
+          lineCount(text) ? lastLineLength(text) : 0,
+        ],
       },
       scope_id: null,
       exported: true,
       is_default: false,
       is_type_only: false,
-      alias_target_id: null,
       visibility: 'public',
       is_ambient: ambient,
       is_declared: true,
@@ -201,12 +218,17 @@ export function collectSymbols({
         for (const member of stmt.getMembers()) {
           let memberName = null;
           let memberKind = null;
+          let memberNameNode = member.getNameNode?.() ?? null;
           if (Node.isMethodDeclaration(member)) {
             memberName = member.getName() || '<method>';
             memberKind = 'method';
           } else if (Node.isConstructorDeclaration(member)) {
             memberName = 'constructor';
             memberKind = 'constructor';
+            // A constructor has no name node; point the range at the
+            // `constructor` keyword instead of the whole member.
+            memberNameNode =
+              member.getFirstChildByKind(SyntaxKind.ConstructorKeyword) || member;
           } else if (Node.isPropertyDeclaration(member)) {
             memberName = member.getName() || '<prop>';
             memberKind = 'property';
@@ -222,8 +244,7 @@ export function collectSymbols({
               name: memberName,
               kind: memberKind,
               logical: `${name}.${memberName}`,
-              nameNode: member.getNameNode?.(),
-              nameNode: member.getNameNode?.(),
+              nameNode: memberNameNode,
               exported: false,
               isDefault: false,
               isTypeOnly: false,
@@ -261,7 +282,6 @@ export function collectSymbols({
               name: memberName,
               kind: memberKind,
               logical: `${name}.${memberName}`,
-              nameNode: member.getNameNode?.(),
               nameNode: member.getNameNode?.(),
               exported: false,
               isDefault: false,

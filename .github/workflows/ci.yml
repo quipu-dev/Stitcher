@@ -44,3 +44,34 @@ jobs:
 
       - name: Test TypeScript bridge
         run: node --test packages/stitcher-ts/src/stitcher/ts/node/test/*.test.mjs
+
+  ts-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync workspace
+        run: uv sync --frozen --extra dev
+
+      - name: Install ts-morph for integration tests
+        run: |
+          mkdir -p .ts-morph-ci
+          printf '{"name":"stitcher-ci","private":true}\n' > .ts-morph-ci/package.json
+          npm install --prefix .ts-morph-ci --no-save ts-morph@28 typescript@5
+
+      - name: Test TypeScript map integration
+        env:
+          STITCHER_TEST_TS_MORPH_FROM: ${{ github.workspace }}/.ts-morph-ci/package.json
+        run: uv run pytest --no-cov -q packages/stitcher-ts/tests

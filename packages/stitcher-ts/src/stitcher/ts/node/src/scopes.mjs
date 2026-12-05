@@ -36,6 +36,7 @@ export function collectScopes({
   SyntaxKind,
   VariableDeclarationKind,
   declToId,
+  moduleIdByFile,
   relOf,
   fileIdOf,
   moduleKindOf,
@@ -77,6 +78,7 @@ export function collectScopes({
     const relative = relOf(sf.getFilePath());
     const fileId = fileIdOf(relative);
     const moduleId = uniqueId(`scope:${relative}:module`);
+    const moduleAnchor = moduleIdByFile?.get(sf.getFilePath()) || null;
     const moduleScope = {
       id: moduleId,
       file_id: fileId,
@@ -85,6 +87,8 @@ export function collectScopes({
       name: null,
       logical_path: '',
       range: rangeOf(sf),
+      id_kind: 'named',
+      anchor_symbol_id: moduleAnchor,
       bindings: {},
     };
     if (moduleKindOf && moduleKindOf(sf.getFilePath()) === 'commonjs') {
@@ -98,7 +102,9 @@ export function collectScopes({
     moduleScopeByFile.set(sf.getFilePath(), moduleId);
     scopeForDecl.set(declKey(sf), moduleId);
 
-    const stack = [{ id: moduleId, kind: 'module', logicalPath: '' }];
+    const stack = [
+      { id: moduleId, kind: 'module', logicalPath: '', anchor: moduleAnchor },
+    ];
     const current = () => stack[stack.length - 1];
 
     const push = (kind, name, node, logicalName) => {
@@ -107,6 +113,14 @@ export function collectScopes({
         ? `${parent.logicalPath}.${logicalName}`
         : logicalName;
       const id = uniqueId(`scope:${relative}:${kind}:${logicalPath}`);
+      const declaredId = declToId.get(declKey(node)) || null;
+      const syntheticName =
+        !name || name === '<arrow>' || name === '<anonymous>';
+      const anonymousKind =
+        kind === 'block' || kind === 'for' || kind === 'catch';
+      const idKind =
+        !anonymousKind && !syntheticName && declaredId ? 'named' : 'anonymous';
+      const anchor = declaredId || parent.anchor || null;
       const scope = {
         id,
         file_id: fileId,
@@ -115,12 +129,14 @@ export function collectScopes({
         name,
         logical_path: logicalPath,
         range: rangeOf(node),
+        id_kind: idKind,
+        anchor_symbol_id: anchor,
         bindings: {},
       };
       scopes.push(scope);
       scopeById.set(id, scope);
       scopeByNode.set(node, id);
-      stack.push({ id, kind, logicalPath });
+      stack.push({ id, kind, logicalPath, anchor });
       return scope;
     };
 

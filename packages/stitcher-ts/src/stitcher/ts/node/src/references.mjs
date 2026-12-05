@@ -10,9 +10,14 @@ function edgeKindFor(kind, explicit) {
     case 'import':
       return 'imports';
     case 'export':
+    case 'export_clause':
+    case 'reexport':
       return 'exports';
     case 'call':
+    case 'instantiate':
       return 'calls';
+    case 'glob':
+      return 'imports';
     case 'type':
       return 'type_ref';
     case 'jsx':
@@ -39,7 +44,7 @@ export function collectReferences({
   const references = [];
   const moduleSpecifiers = new Map();
   const importBindings = { internal: 0, external: 0, unresolved: 0, asset: 0 };
-  const callStats = { internal: 0, external: 0, unresolved: 0 };
+  const callStats = { internal: 0, external: 0, unresolved: 0, glob: 0 };
   const jsxStats = { internal: 0, external: 0, unresolved: 0 };
   const unresolvedSamples = [];
   const unresolvedCallTop = new Map();
@@ -280,7 +285,7 @@ export function collectReferences({
     references.push({
       source_file_id: fileIdOf(relative),
       target_id: opts.target ?? null,
-      target_fqn: target?.canonical_fqn ?? null,
+      target_fqn: opts.targetFqn ?? target?.canonical_fqn ?? null,
       target_file: target?.file_id?.slice('file:'.length) ?? null,
       kind,
       edge_kind: edgeKindFor(kind, opts.edgeKind),
@@ -340,6 +345,63 @@ export function collectReferences({
       // Keep unresolved.
     }
     return { spec, argument, isRequire, isDynamic };
+  };
+
+  const calleeNodeOf = (expression) =>
+    Node.isPropertyAccessExpression(expression)
+      ? expression.getNameNode()
+      : expression;
+
+  const calleeLabelOf = (expression) => {
+    try {
+      if (
+        Node.isIdentifier(expression) ||
+        Node.isPropertyAccessExpression(expression) ||
+        Node.isElementAccessExpression(expression)
+      ) {
+        return expression.getText();
+      }
+    } catch {
+      // Fall through.
+    }
+    return '<expression>';
+  };
+
+  // `import.meta.glob(...)` is a bundler primitive: it names module patterns
+  // that cannot be resolved to a single file, but the dependency site must
+  // still be visible. Both string and array first arguments are accepted.
+  const globPatternsOf = (node) => {
+    const expression = node.getExpression();
+    if (!Node.isPropertyAccessExpression(expression)) return null;
+    const name = expression.getName();
+    if (name !== 'glob' && name !== 'globEager') return null;
+    let ownerText = '';
+    try {
+      ownerText = expression.getExpression().getText();
+    } catch {
+      return null;
+    }
+    if (ownerText !== 'import.meta') return null;
+    const patterns = [];
+    const collect = (argument) => {
+      if (!argument) return;
+      try {
+        if (
+          Node.isStringLiteral(argument) ||
+          Node.isNoSubstitutionTemplateLiteral(argument)
+        ) {
+          patterns.push({ node: argument, spec: argument.getLiteralValue() });
+          return;
+        }
+        if (Node.isArrayLiteralExpression(argument)) {
+          for (const element of argument.getElements()) collect(element);
+        }
+      } catch {
+        // Ignore malformed patterns.
+      }
+    };
+    collect(node.getArguments()[0]);
+    return patterns.length > 0 ? patterns : null;
   };
 
   const noteUnresolved = (kind, name, resolution, sf, node) => {
@@ -487,7 +549,7 @@ export function collectReferences({
 
         if (declaration.isNamespaceExport()) {
           const target = modSf ? moduleIdByFile.get(modSf.getFilePath()) : null;
-          addRef('export', declaration.getModuleSpecifier() || declaration, {
+          addRef('reexport', declaration.getModuleSpecifier() || declaration, {
             module: spec,
             moduleNode: declaration.getModuleSpecifier(),
             imported: '*',
@@ -506,7 +568,7 @@ export function collectReferences({
             target = null;
           }
           if (!target) target = resolveImportName(name, modSf, named.getNameNode());
-          addRef('export', named.getNameNode(), {
+          addRef(spec ? 'reexport' : 'export_clause', named.getNameNode(), {
             module: spec ?? null,
             moduleNode: declaration.getModuleSpecifier(),
             imported: name,
@@ -525,7 +587,7 @@ export function collectReferences({
         ) {
           // Plain `export * from "./x"` has no named exports and no namespace.
           const target = modSf ? moduleIdByFile.get(modSf.getFilePath()) : null;
-          addRef('export', declaration.getModuleSpecifier() || declaration, {
+          addRef('reexport', declaration.getModuleSpecifier() || declaration, {
             module: spec,
             moduleNode: declaration.getModuleSpecifier(),
             imported: '*',
@@ -573,7 +635,7 @@ export function collectReferences({
       for (const statement of sf.getStatements()) {
         if (!Node.isExportAssignment(statement)) continue;
         const { target, resolution } = classifyTarget(statement.getExpression());
-        addRef('export', statement, {
+        addRef('export_clause', statement, {
           module: null,
           imported: 'default',
           resolution,
@@ -594,7 +656,7 @@ export function collectReferences({
               const target =
                 resolveNodeSymbol(property.getNameNode()) ||
                 resolveSymbol(property.getValueSymbol?.());
-              addRef('export', property.getNameNode(), {
+              addRef('export_clause', property.getNameNode(), {
                 module: null,
                 imported: name,
                 local: name,
@@ -607,7 +669,7 @@ export function collectReferences({
           return;
         }
         const { target, resolution } = classifyTarget(valueNode);
-        addRef('export', valueNode, {
+        addRef('export_clause', valueNode, {
           module: null,
           imported: exportedName,
           local: valueNode.getText(),
@@ -627,7 +689,7 @@ export function collectReferences({
           const name = propertyNameOf(left);
           if (name) addCommonJsExport(right, name);
         } else if (Node.isIdentifier(left) && left.getText() === 'exports') {
-          addRef('export', left, {
+          addRef('export_clause', left, {
             module: null,
             imported: 'default',
             resolution: 'unresolved',
@@ -653,12 +715,20 @@ export function collectReferences({
           jsxStats.unresolved++;
           noteUnresolved('jsx', text, resolution, sf, tag);
         }
-        addRef('jsx', tag, { resolution, target });
+        addRef('jsx', tag, {
+          resolution,
+          target,
+          imported: text,
+          local: text,
+        });
       }
 
       for (const node of sf.getDescendantsOfKind(SyntaxKind.TypeReference)) {
         if (node.getFirstAncestorByKind(SyntaxKind.HeritageClause)) continue;
         const typeName = node.getTypeName();
+        // `as const` surfaces as a TypeReference named `const`; it is a
+        // const assertion, not a type usage.
+        if (typeName.getText() === 'const') continue;
         const { target, resolution } = classifyTarget(typeName);
         addRef('type', typeName, {
           typeOnly: true,
@@ -684,6 +754,23 @@ export function collectReferences({
       for (const node of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
         const expression = node.getExpression();
         const text = expression.getText();
+        const globPatterns = globPatternsOf(node);
+        if (globPatterns) {
+          for (const pattern of globPatterns) {
+            addRef('glob', pattern.node, {
+              module: pattern.spec,
+              moduleNode: pattern.node,
+              imported: null,
+              local: null,
+              importKind: 'glob',
+              edgeKind: 'imports',
+              resolution: 'pattern',
+              isRelative: isRelativeSpecifier(pattern.spec),
+            });
+            callStats.glob++;
+          }
+          continue;
+        }
         if (text === 'require' && node.getArguments().length > 0) {
           const argument = node.getArguments()[0];
           let spec = null;
@@ -744,16 +831,16 @@ export function collectReferences({
         }
 
         const { target, resolution } = classifyTarget(expression);
+        const calleeNode = calleeNodeOf(expression);
+        const label = calleeLabelOf(expression);
         if (resolution === 'internal') {
           callStats.internal++;
-          const calleeNode = Node.isPropertyAccessExpression(expression)
-            ? expression.getNameNode()
-            : expression;
           addRef('call', calleeNode, { resolution, target });
           continue;
         }
         if (resolution === 'external' || resolution === 'asset') {
           callStats.external++;
+          addRef('call', calleeNode, { resolution, targetFqn: label });
           continue;
         }
         callStats.unresolved++;
@@ -765,20 +852,30 @@ export function collectReferences({
           }
         })();
         unresolvedCallTop.set(callee, (unresolvedCallTop.get(callee) || 0) + 1);
+        addRef('call', calleeNode, { resolution });
         noteUnresolved('call', callee, resolution, sf, node);
       }
 
       for (const node of sf.getDescendantsOfKind(SyntaxKind.NewExpression)) {
         const expression = node.getExpression();
         const { target, resolution } = classifyTarget(expression);
+        const calleeNode = calleeNodeOf(expression);
         if (target) {
-          const calleeNode = Node.isPropertyAccessExpression(expression)
-            ? expression.getNameNode()
-            : expression;
           addRef('instantiate', calleeNode, {
             edgeKind: 'calls',
             resolution,
             target,
+          });
+        } else if (resolution === 'external' || resolution === 'asset') {
+          addRef('instantiate', calleeNode, {
+            edgeKind: 'calls',
+            resolution,
+            targetFqn: calleeLabelOf(expression),
+          });
+        } else {
+          addRef('instantiate', calleeNode, {
+            edgeKind: 'calls',
+            resolution,
           });
         }
       }

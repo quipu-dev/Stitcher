@@ -64,6 +64,14 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
     "scopes": "exports/scopes.jsonl",
     "edges": "exports/edges.jsonl"
   },
+  "exports_meta": {
+    "files": {
+      "path": "exports/files.jsonl",
+      "rows": 0,
+      "bytes": 0,
+      "sha256": "..."
+    }
+  },
   "profile_options": {}
 }
 ```
@@ -74,6 +82,8 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
 
 - 路径一律是 workspace 相对 POSIX 路径；绝对路径与 `..` 会被拒绝。
 - 行号从 1 开始，列号从 0 开始，`end` 排他。
+- `files.lines` 是内容行数（`len(text.splitlines())`），以换行结尾不额外计行。
+- `exports_meta` 给出每个 JSONL 的行数、字节数与 sha256，用于截断检测。
 - 每个文件带 `sha256:<hex>`；脚本读写前后可用它校验文件未变化。
 - 节点 ID 是稳定 SURI，例如 `py://src/pkg/mod.py#OldHelper`。
 - 地图不输出主机绝对路径、用户名或主机名。

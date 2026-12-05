@@ -93,7 +93,7 @@ stitcher map export --lang js
 
 默认的 `.stitcher/map` 输出会自带 `.gitignore`；自定义 `--out` 目录保持原样。
 
-manifest 包含 `profile`（例如 `stitcher.map.typescript.v1`）、语言特有的
+manifest 包含 `profile`（例如 `stitcher.map.typescript.v2`）、语言特有的
 `profile_options`，以及显式的 `capabilities` / `unsupported`。
 
 ### 查询地图

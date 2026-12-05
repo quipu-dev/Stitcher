@@ -8,6 +8,15 @@ function targetOf(reference) {
   if (reference.module_specifier) {
     return `module:${reference.module_specifier}`;
   }
+  if (reference.resolution === 'external' && reference.target_fqn) {
+    return `external:${reference.target_fqn}`;
+  }
+  if (reference.resolution === 'unresolved') {
+    const file = reference.source_file_id.startsWith('file:')
+      ? reference.source_file_id.slice('file:'.length)
+      : reference.source_file_id;
+    return `unresolved:${file}:${reference.range.start[0]}:${reference.range.start[1]}`;
+  }
   if (reference.target_fqn) return `symbol:${reference.target_fqn}`;
   return 'symbol:?';
 }

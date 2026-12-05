@@ -37,7 +37,6 @@ def _rows():
             "exported": True,
             "is_default": False,
             "is_type_only": False,
-            "alias_target_id": None,
             "visibility": "public",
             "is_ambient": False,
             "is_declared": True,
@@ -55,7 +54,6 @@ def _rows():
             "exported": True,
             "is_default": False,
             "is_type_only": False,
-            "alias_target_id": None,
             "visibility": "public",
             "is_ambient": False,
             "is_declared": False,
@@ -93,6 +91,8 @@ def _rows():
             "name": None,
             "logical_path": "",
             "range": {"start": [1, 0], "end": [3, 0]},
+            "id_kind": "named",
+            "anchor_symbol_id": "ts://src/app.ts",
             "bindings": {"run": "ts://src/app.ts#run"},
         }
     ]
@@ -185,6 +185,8 @@ def test_typescript_map_manifest_and_sqlite(tmp_path):
         "edges": 2,
     }
     assert data["profile_options"]["module_resolution"] == "bundler"
+    assert data["exports_meta"]["files"]["rows"] == 1
+    assert data["exports_meta"]["files"]["sha256"]
     assert "jsx" in data["capabilities"]
     assert "project_references" in data["unsupported"]
     assert manifest.profile == TYPESCRIPT_PROFILE
