@@ -191,6 +191,7 @@ def test_typescript_map_manifest_and_sqlite(tmp_path):
 
     for name in ("files", "symbols", "references", "scopes", "edges"):
         assert (out / "exports" / f"{name}.jsonl").is_file()
+    assert not (out / ".gitignore").exists()
 
     conn = sqlite3.connect(str(out / "index.sqlite"))
     try:
@@ -310,3 +311,18 @@ def test_typescript_map_language_can_be_javascript(tmp_path):
     assert manifest.profile_options["source_languages"] == ["javascript"]
     data = json.loads((out / "manifest.json").read_text())
     assert data["language"] == "javascript"
+
+
+def test_typescript_map_self_ignores_state_directory(tmp_path):
+    source = _source_dir(tmp_path)
+    out = tmp_path / ".stitcher" / "map"
+
+    write_typescript_map(
+        root=tmp_path,
+        source_dir=source,
+        out_dir=out,
+        output_format="both",
+        generated_at="2026-12-05T00:00:00+08:00",
+    )
+
+    assert (out / ".gitignore").read_text(encoding="utf-8") == "*\n"

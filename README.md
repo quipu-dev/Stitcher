@@ -105,6 +105,9 @@ Writes:
 Options: `--format both|sqlite|jsonl`, `--out DIR`, `--root DIR`,
 `--lang auto|python|ts|js`, `--tsconfig FILE`, `--ts-morph-from PACKAGE_JSON`.
 
+The default `.stitcher/map` output writes its own `.gitignore`; a custom
+`--out` directory is left untouched.
+
 The manifest carries a `profile` (for example
 `stitcher.map.typescript.v1`), language-specific `profile_options`, and
 explicit `capabilities` / `unsupported` lists.

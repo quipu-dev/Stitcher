@@ -117,7 +117,22 @@ def test_map_layout_and_manifest(exported):
     for relative in manifest.exports.values():
         assert (out / relative).is_file()
     assert (out / "index.sqlite").is_file()
+    assert (out / ".gitignore").read_text(encoding="utf-8") == "*\n"
     assert json.loads((out / "manifest.json").read_text())["schema"] == "stitcher.map.v1"
+
+
+def test_custom_out_dir_is_left_to_the_user(tmp_path):
+    root, db, workspace = _build_index(tmp_path)
+
+    fresh = tmp_path / "fresh-map"
+    _export(root, db, workspace, fresh)
+    assert not (fresh / ".gitignore").exists()
+
+    kept = tmp_path / "kept-map"
+    kept.mkdir()
+    (kept / ".gitignore").write_text("keep\n", encoding="utf-8")
+    _export(root, db, workspace, kept)
+    assert (kept / ".gitignore").read_text(encoding="utf-8") == "keep\n"
 
 
 def test_files_have_ranges_hashes_and_modules(exported):

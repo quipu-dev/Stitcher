@@ -88,6 +88,20 @@ class MapWriter:
                 count += 1
         return count
 
+    def _ensure_state_gitignore(self, out_dir: Path) -> None:
+        """Self-ignore generated maps inside the workspace state directory.
+
+        Default output (``.stitcher/map``) mirrors the disposable index, which
+        already carries its own ``.gitignore``. Custom ``--out`` targets stay
+        untouched because the ignore rules there belong to the user.
+        """
+        state_root = self.root / ".stitcher"
+        if not out_dir.is_relative_to(state_root):
+            return
+        gitignore_path = out_dir / ".gitignore"
+        if not gitignore_path.exists():
+            gitignore_path.write_text("*\n", encoding="utf-8")
+
     def write(
         self,
         out_dir: Path,
@@ -107,6 +121,7 @@ class MapWriter:
         if out_dir.exists() and not out_dir.is_dir():
             raise MapError(f"output path is not a directory: {out_dir}")
         out_dir.mkdir(parents=True, exist_ok=True)
+        self._ensure_state_gitignore(out_dir)
 
         exports_dir = out_dir / "exports"
         if output_format in {"both", "jsonl"}:
