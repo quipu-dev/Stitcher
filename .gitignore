@@ -205,3 +205,6 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# T0 spike generated output
+scripts/spikes/t0_ts_map/out/
