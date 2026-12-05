@@ -1,8 +1,8 @@
 {
   "index": {
-    "help": "Manage the semantic index."
+    "help": "Manage the Python semantic index."
   },
   "index_build": {
-    "help": "Build or update the semantic index incrementally."
+    "help": "Build or update the Python semantic index incrementally."
   }
 }

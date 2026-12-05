@@ -4,26 +4,9 @@ from typing import Optional
 import typer
 
 from stitcher.cli.factories import make_app
+from stitcher.cli.language import display_name, emit_warning, resolve_language
 from stitcher.ts import TypeScriptStatusError, TypeScriptStatusService
 from stitcher.workspace import WorkspaceNotFoundError
-
-
-def _resolve_language(root: Path, requested: str) -> str:
-    language = requested.lower()
-    if language != "auto":
-        aliases = {"ts": "ts", "typescript": "ts", "js": "js", "javascript": "js"}
-        if language not in aliases and language != "python":
-            raise typer.BadParameter("--lang 必须是 auto、python、ts 或 js")
-        return aliases.get(language, language)
-    if (root / "tsconfig.json").is_file():
-        return "ts"
-    if (root / "jsconfig.json").is_file() or (root / "package.json").is_file():
-        if not (root / "pyproject.toml").is_file():
-            return "js"
-    has_pyproject = (root / "pyproject.toml").is_file()
-    if has_pyproject:
-        return "python"
-    return "python"
 
 
 def map_export_command(
@@ -71,7 +54,17 @@ def map_export_command(
         typer.secho(f"目录不存在：{root_path}", err=True, fg=typer.colors.RED)
         raise typer.Exit(code=2)
 
-    language = _resolve_language(root_path, lang)
+    resolution = resolve_language(root_path, lang)
+    emit_warning(resolution)
+    language = resolution.language
+    if resolution.source_count == 0:
+        typer.secho(
+            f"没有可导出的 {display_name(language)} 文件："
+            "请检查 --lang、--root，或改用其他语言。",
+            err=True,
+            fg=typer.colors.RED,
+        )
+        raise typer.Exit(code=1)
 
     try:
         if language in {"ts", "js"}:
@@ -94,6 +87,15 @@ def map_export_command(
         raise typer.Exit(code=1)
     except ValueError as exc:
         typer.secho(str(exc), err=True, fg=typer.colors.RED)
+        raise typer.Exit(code=1)
+
+    if manifest.counts.get("files", 0) == 0:
+        display = display_name(language)
+        typer.secho(
+            f"没有可导出的 {display} 文件：请检查 --lang、--root，或改用其他语言。",
+            err=True,
+            fg=typer.colors.RED,
+        )
         raise typer.Exit(code=1)
 
     typer.echo(

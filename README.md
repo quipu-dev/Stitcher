@@ -63,7 +63,12 @@ All commands run from the workspace root (where `pyproject.toml` is located).
 stitcher index build
 ```
 
-Writes or incrementally updates `.stitcher/index/`.
+Writes or incrementally updates `.stitcher/index/`. The semantic index is
+Python-only: TypeScript and JavaScript workspaces use `stitcher status` or
+`stitcher map export` instead. For a mixed workspace that also contains
+TypeScript, pass `--lang python` to build only the Python index.
+
+Options: `--root DIR`, `--lang auto|python|ts|js`.
 
 ### Export the map
 
@@ -137,6 +142,13 @@ pnpm add -D ts-morph
 Then `cd <ts-repo> && stitcher status` works without extra flags. Use
 `--lang ts`, `--tsconfig <file>`, or `--ts-morph-from <package.json>` only when
 auto-detection is not enough.
+
+`auto` first inspects the workspace root (`tsconfig.json`, `jsconfig.json`,
+`package.json`, `pyproject.toml`). When no root config decides, the source
+files tracked by git choose the language. A workspace that mixes Python with
+TypeScript/JavaScript and has no root config produces the Python report plus a
+warning; a workspace with no source files is rejected. Pass `--lang` to choose
+the slice explicitly.
 
 ## Map contract
 

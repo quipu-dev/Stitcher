@@ -50,7 +50,11 @@ uv sync --extra dev
 stitcher index build
 ```
 
-构建或增量更新 `.stitcher/index/`。
+构建或增量更新 `.stitcher/index/`。语义索引只覆盖 Python；TypeScript 与
+JavaScript 工作区请使用 `stitcher status` 或 `stitcher map export`。
+混合仓库若只需 Python 索引，请加 `--lang python`。
+
+选项：`--root DIR`、`--lang auto|python|ts|js`。
 
 ### 导出地图
 
@@ -118,6 +122,11 @@ pnpm add -D ts-morph
 ```
 
 之后在 TypeScript 仓库根目录直接运行 `stitcher status` 即可。只有自动发现失败时才需要 `--lang ts`、`--tsconfig <file>` 或 `--ts-morph-from <package.json>`。
+
+`auto` 先看工作区根目录（`tsconfig.json`、`jsconfig.json`、`package.json`、
+`pyproject.toml`）。根目录没有配置时，由 git 跟踪的源码文件决定语言。根目录
+没有配置且同时存在 Python 与 TypeScript/JavaScript 源码时，输出 Python 报告
+并给出警告；没有任何源码时直接报错。可用 `--lang` 显式选择分析范围。
 
 ## 地图契约
 

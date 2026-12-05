@@ -1,8 +1,8 @@
 {
   "index": {
-    "help": "管理语义索引。"
+    "help": "管理 Python 语义索引。"
   },
   "index_build": {
-    "help": "增量构建或更新语义索引。"
+    "help": "增量构建或更新 Python 语义索引。"
   }
 }
