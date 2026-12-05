@@ -26,6 +26,16 @@ def pump_command(
         False, "--dry-run", help=nexus(L.cli.option.refactor_dry_run.help)
     ),
 ):
+    """
+    Extract new docstrings from source code and merge them into .stitcher.yaml.
+
+    Args:
+      strip: If True, remove docstrings from source after successful pumping.
+      force: If True, overwrite YAML with source docstrings on conflict.
+      reconcile: If True, keep YAML docstrings on conflict.
+      non_interactive: Force non-interactive mode, failing on unresolved conflicts.
+      non_interactive: Force non-interactive mode, failing on unresolved conflicts.
+    """
     if force and reconcile:
         bus.error(L.error.cli.conflicting_options, opt1="force", opt2="reconcile")
         raise typer.Exit(code=1)

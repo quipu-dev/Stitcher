@@ -7,6 +7,7 @@ HasBody = Union[cst.Module, cst.ClassDef, cst.FunctionDef]
 
 
 class StripperTransformer(cst.CSTTransformer):
+    """A LibCST transformer that removes docstrings from the source code based on a whitelist."""
     def __init__(self, whitelist: Optional[List[str]] = None):
         self.whitelist = set(whitelist) if whitelist is not None else None
         self.scope_stack: List[str] = []
@@ -20,6 +21,7 @@ class StripperTransformer(cst.CSTTransformer):
         return isinstance(node, cst.Expr) and isinstance(node.value, cst.SimpleString)
 
     def _get_assign_target_name(self, node: cst.BaseSmallStatement) -> Optional[str]:
+        """Extracts the target name from a simple assignment node."""
         if isinstance(node, cst.Assign):
             # Only handle simple assignment: x = ...
             if len(node.targets) == 1 and isinstance(node.targets[0].target, cst.Name):
@@ -155,6 +157,7 @@ class StripperTransformer(cst.CSTTransformer):
 
 
 class InjectorTransformer(cst.CSTTransformer):
+    """A LibCST transformer that injects docstrings into the source code based on an FQN-to-content map."""
     def __init__(self, docs: Dict[str, str]):
         self.docs = docs
         self.scope_stack: List[str] = []
@@ -290,6 +293,7 @@ class InjectorTransformer(cst.CSTTransformer):
 
 
 def strip_docstrings(source_code: str, whitelist: Optional[List[str]] = None) -> str:
+    """Utility to perform docstring stripping on a source string."""
     module = cst.parse_module(source_code)
     transformer = StripperTransformer(whitelist=whitelist)
     modified = module.visit(transformer)
@@ -297,6 +301,7 @@ def strip_docstrings(source_code: str, whitelist: Optional[List[str]] = None) ->
 
 
 def inject_docstrings(source_code: str, docs: Dict[str, str]) -> str:
+    """Utility to perform docstring injection on a source string."""
     module = cst.parse_module(source_code)
     transformer = InjectorTransformer(docs)
     modified = module.visit(transformer)

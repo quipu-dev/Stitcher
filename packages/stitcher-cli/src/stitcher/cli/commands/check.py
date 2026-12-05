@@ -22,6 +22,15 @@ def check_command(
         help=nexus(L.cli.option.non_interactive.help),
     ),
 ):
+    """
+    Verify consistency between code and docs.
+
+    Args:
+      force_relink: [Non-interactive] For 'Signature Drift' errors, forces relinking.
+      reconcile: [Non-interactive] For 'Co-evolution' errors, accepts both changes.
+      non_interactive: Force non-interactive mode, failing on unresolved conflicts.
+      non_interactive: Force non-interactive mode, failing on unresolved conflicts.
+    """
     if force_relink and reconcile:
         bus.error(
             L.error.cli.conflicting_options, opt1="force-relink", opt2="reconcile"

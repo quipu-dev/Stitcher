@@ -33,6 +33,7 @@ class AbstractSerializer(DocstringSerializerProtocol):
 
 
 class RawSerializer(AbstractSerializer):
+    """"""
     def to_transfer_data(self, ir: DocstringIR) -> Dict[str, Any]:
         # Always return a structured dict for DB/hashing
         data: Dict[str, Any] = {"summary": ir.summary or ""}
@@ -71,6 +72,7 @@ class RawSerializer(AbstractSerializer):
 
 
 class StructuredSerializer(AbstractSerializer):
+    """"""
     # Maps SectionKind -> YAML Key (e.g. PARAMETERS -> Args)
     KIND_TO_KEY: Dict[str, str] = {}
     # Maps YAML Key -> SectionKind (e.g. Args -> PARAMETERS)

@@ -3,6 +3,7 @@ from .algo.cycles import detect_circular_dependencies
 
 
 def has_path(graph: nx.DiGraph, source: str, target: str) -> bool:
+    """"""
     return nx.has_path(graph, source, target)
 
 

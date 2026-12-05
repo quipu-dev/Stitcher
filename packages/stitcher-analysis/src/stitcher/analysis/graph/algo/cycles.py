@@ -3,6 +3,14 @@ from typing import List, Optional, Dict, Any
 
 
 def detect_circular_dependencies(graph: nx.DiGraph) -> List[Dict[str, Any]]:
+    """
+    Detects circular dependencies using an "Iterative Shortest Cycle Removal" strategy.
+
+    Returns a list of dictionaries, where each dictionary represents a
+    Strongly Connected Component (SCC) and contains:
+    - 'scc': A set of file paths in the component.
+    - 'cycles': A list of prioritized cycles (node lists) within that component.
+    """
     scc_results = []
 
     sccs = list(nx.strongly_connected_components(graph))
@@ -42,6 +50,11 @@ def detect_circular_dependencies(graph: nx.DiGraph) -> List[Dict[str, Any]]:
 
 
 def _find_shortest_cycle_in_subgraph(graph: nx.DiGraph) -> List[str]:
+    """
+    Finds the shortest cycle in the graph by iterating over all edges (u, v)
+    and finding the shortest path from v to u.
+    Returns the list of nodes in the cycle: [n1, n2, ... nk].
+    """
     best_cycle: Optional[List[str]] = None
 
     # We iterate over edges. If an edge (u, v) is part of a cycle,

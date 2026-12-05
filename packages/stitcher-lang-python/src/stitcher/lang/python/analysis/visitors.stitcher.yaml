@@ -1,4 +1,0 @@
-"IRBuildingVisitor": |-
-  A LibCST visitor that extracts structural information to build Stitcher's IR (ModuleDef).
-"parse_source_code": |-
-  High-level function that parses Python source code and returns a ModuleDef IR.

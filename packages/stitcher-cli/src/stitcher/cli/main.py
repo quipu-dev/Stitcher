@@ -33,6 +33,7 @@ def main(
         case_sensitive=False,
     ),
 ):
+    """Stitcher CLI entry point."""
     # The CLI is the composition root. It decides *which* renderer to use.
     # We configure it here to capture the global loglevel flag.
     cli_renderer = CliRenderer(loglevel=loglevel)

@@ -10,6 +10,7 @@ def generate_command(
         False, "--dry-run", help=nexus(L.cli.option.refactor_dry_run.help)
     ),
 ):
+    """Generate .pyi stubs based on pyproject.toml config."""
     try:
         app_instance = make_app()
     except WorkspaceNotFoundError as e:
@@ -19,6 +20,7 @@ def generate_command(
 
 
 def init_command():
+    """Initialize Stitcher in the current project."""
     try:
         app_instance = make_app()
     except WorkspaceNotFoundError as e:
@@ -32,6 +34,7 @@ def strip_command(
         False, "--dry-run", help=nexus(L.cli.option.refactor_dry_run.help)
     ),
 ):
+    """Remove docstrings from source files."""
     if not dry_run and not typer.confirm(bus.render_to_string(L.strip.run.confirm)):
         bus.warning(L.strip.run.aborted)
         raise typer.Abort()
@@ -49,6 +52,7 @@ def inject_command(
         False, "--dry-run", help=nexus(L.cli.option.refactor_dry_run.help)
     ),
 ):
+    """Inject docstrings from .stitcher.yaml files back into code."""
     if not dry_run and not typer.confirm(bus.render_to_string(L.inject.run.confirm)):
         bus.warning(L.inject.run.aborted)
         raise typer.Abort()

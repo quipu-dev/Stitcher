@@ -6,17 +6,53 @@ from .docstring import DocstringIR
 
 
 class LanguageParserProtocol(Protocol):
-    def parse(self, source_code: str, file_path: str = "") -> ModuleDef: ...
+    """Defines the contract for parsing source code into Stitcher's IR (ModuleDef)."""
+    def parse(self, source_code: str, file_path: str = "") -> ModuleDef:
+        """
+        Parse the given source code string into a ModuleDef intermediate representation.
+
+        Args:
+            source_code: The raw source code of the file.
+            file_path: Optional relative path for error reporting and metadata.
+        """
+        ...
 
 
 class LanguageTransformerProtocol(Protocol):
-    def strip(self, source_code: str, whitelist: Optional[List[str]] = None) -> str: ...
+    """Defines the contract for performing lossless code transformations (Strip/Inject)."""
+    def strip(self, source_code: str, whitelist: Optional[List[str]] = None) -> str:
+        """Remove all docstrings from the source code while preserving layout/comments."""
+        ...
 
-    def inject(self, source_code: str, docs: Dict[str, str]) -> str: ...
+    def inject(self, source_code: str, docs: Dict[str, str]) -> str:
+        """
+        Inject docstrings into the source code based on a mapping of FQNs to doc content.
+
+        Args:
+            source_code: The original source code.
+            docs: A dictionary mapping Fully Qualified Names (e.g. "MyClass.method")
+                  to the desired docstring content.
+        """
+        ...
 
 
 class FingerprintStrategyProtocol(Protocol):
-    def compute(self, entity: Union[FunctionDef, ClassDef]) -> Fingerprint: ...
+    """
+    Defines the strategy for computing composite fingerprints for code entities.
+
+    This protocol encourages a 'Composition over Inheritance' approach.
+    Implementations should act as coordinators that delegate to multiple
+    specific hashers (e.g., StructureHasher, ASTHasher) and merge their results.
+    """
+    def compute(self, entity: Union[FunctionDef, ClassDef]) -> Fingerprint:
+        """
+        Compute a composite Fingerprint containing various stability hashes and
+        representations for the given entity.
+
+        The returned Fingerprint object acts as a container for all calculated
+        metrics (e.g., 'current_code_structure_hash', 'current_code_ast_hash').
+        """
+        ...
 
 
 class DifferProtocol(Protocol):
@@ -32,7 +68,10 @@ class DocstringMergerProtocol(Protocol):
 
 
 class StubGeneratorProtocol(Protocol):
-    def generate(self, module: ModuleDef) -> str: ...
+    """Defines the contract for generating type stub files from Stitcher's IR."""
+    def generate(self, module: ModuleDef) -> str:
+        """Generate the content of a type stub file (e.g. .pyi) from the ModuleDef IR."""
+        ...
 
 
 class DocstringParserProtocol(Protocol):
@@ -48,6 +87,10 @@ class DocstringRendererProtocol(Protocol):
 
 
 class DocstringSerializerProtocol(Protocol):
+    """
+    负责 DocstringIR 的序列化与反序列化。
+    区分“数据传输(DTO)”与“人类视图(View)”两种场景。
+    """
     # --- 数据传输层 (Data Transfer Layer) ---
     # 用于：Database Storage, Hashing, Inter-process Communication
     # 约束：必须返回 JSON-safe 的原生类型 (dict, list, str, int, bool)。严禁自定义对象。
@@ -64,6 +107,10 @@ class DocstringSerializerProtocol(Protocol):
 
 
 class URIGeneratorProtocol(Protocol):
+    """
+    Protocol for generating Stitcher Uniform Resource Identifiers (SURIs).
+    SURIs must be anchored to the workspace root to ensure global uniqueness.
+    """
     @property
     def scheme(self) -> str: ...
 
@@ -73,6 +120,10 @@ class URIGeneratorProtocol(Protocol):
 
 
 class LockManagerProtocol(Protocol):
+    """
+    Protocol for managing the stitcher.lock file, which serves as the distributed
+    persistence layer for fingerprints.
+    """
     def load(self, package_root: Path) -> Dict[str, Fingerprint]: ...
 
     def save(self, package_root: Path, data: Dict[str, Fingerprint]) -> None: ...

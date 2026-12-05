@@ -1,4 +1,0 @@
-"NamespaceRenamerTransformer": |-
-  Specialized transformer for renaming entire module/package namespaces.
-"SymbolRenamerTransformer": |-
-  Performs bulk renaming of identifiers based on an FQN mapping.

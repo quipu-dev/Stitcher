@@ -32,6 +32,7 @@ class DatabaseManager:
         return conn
 
     def initialize(self) -> None:
+        """Loads schema.sql and initializes the database tables."""
         # 1. Ensure directory structure and gitignore
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         gitignore_path = self.db_path.parent / ".gitignore"
@@ -48,6 +49,10 @@ class DatabaseManager:
 
     @contextmanager
     def session(self) -> Generator[None, None, None]:
+        """
+        Starts a persistent database session.
+        Calls to get_connection() within this context will reuse the same connection.
+        """
         if self._active_connection:
             yield
             return
@@ -65,6 +70,11 @@ class DatabaseManager:
 
     @contextmanager
     def get_connection(self) -> Generator[sqlite3.Connection, None, None]:
+        """
+        Yields a managed connection.
+        Commits on success, rolls back on exception.
+        Closes connection at the end.
+        """
         if self._active_connection:
             yield self._active_connection
             # In session mode, we assume the outer session handles the final commit/close.

@@ -16,6 +16,7 @@ from stitcher.refactor.intent import (
 
 
 class MoveDirectoryOperation(AbstractOperation):
+    """Orchestrates the move of an entire directory."""
     def __init__(self, src_dir: Path, dest_dir: Path):
         # In a real app, we'd add more robust validation here.
         self.src_dir = src_dir

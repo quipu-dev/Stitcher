@@ -14,6 +14,7 @@ from stitcher.spec import (
 
 
 class IRBuildingVisitor(cst.CSTVisitor):
+    """A LibCST visitor that extracts structural information to build Stitcher's IR (ModuleDef)."""
     METADATA_DEPENDENCIES = (PositionProvider,)
 
     def __init__(self):
@@ -286,6 +287,7 @@ class IRBuildingVisitor(cst.CSTVisitor):
 
 
 def parse_source_code(source_code: str, file_path: str = "") -> ModuleDef:
+    """High-level function that parses Python source code and returns a ModuleDef IR."""
     try:
         cst_module = cst.parse_module(source_code)
     except cst.ParserSyntaxError as e:

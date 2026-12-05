@@ -22,10 +22,12 @@ LEVEL_MAP = {
 
 
 class CliRenderer(Renderer):
+    """Renders messages to the command line using Typer for colored output."""
     def __init__(self, loglevel: LogLevel = LogLevel.INFO):
         self.loglevel_value = LEVEL_MAP[loglevel.value]
 
     def render(self, message: str, level: str, **kwargs: Any):
+        """Renders a message to the console with level-appropriate coloring."""
         if LEVEL_MAP.get(level, 0) < self.loglevel_value:
             return
 

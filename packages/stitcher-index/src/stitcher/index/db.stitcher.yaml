@@ -1,9 +1,0 @@
-"DatabaseManager.get_connection": |-
-  Yields a managed connection.
-  Commits on success, rolls back on exception.
-  Closes connection at the end.
-"DatabaseManager.initialize": |-
-  Loads schema.sql and initializes the database tables.
-"DatabaseManager.session": |-
-  Starts a persistent database session.
-  Calls to get_connection() within this context will reuse the same connection.

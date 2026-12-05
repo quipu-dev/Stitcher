@@ -12,6 +12,10 @@ log = logging.getLogger(__name__)
 
 
 class SemanticGraph:
+    """
+    A project-wide graph representing the relationships between Python symbols.
+    Leverages Griffe for structure and UsageScanVisitor for cross-references.
+    """
     def __init__(self, workspace: Workspace, index_store: IndexStoreProtocol):
         self.workspace = workspace
         self.root_path = workspace.root_path
@@ -28,6 +32,7 @@ class SemanticGraph:
             self._griffe_loader.resolve_aliases()
 
     def load_from_workspace(self) -> None:
+        """Discovers and loads all packages and peripheral files defined in the workspace."""
         # 1. Load all main packages
         for pkg_name in self.workspace.import_to_source_dirs.keys():
             try:
@@ -57,6 +62,10 @@ class SemanticGraph:
         self._griffe_loader.resolve_aliases()
 
     def find_usages(self, target_fqn: str) -> List[UsageLocation]:
+        """
+        Query the Index DB for ALL occurrences of an FQN, including its
+        definition and all references. Maps DB records to UsageLocation objects.
+        """
         usages = []
 
         # 0. Resolve Symbol ID (SURI) from FQN if possible

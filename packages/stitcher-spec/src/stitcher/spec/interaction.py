@@ -8,6 +8,7 @@ from stitcher.spec import ResolutionAction
 
 @dataclass
 class InteractionContext:
+    """Data packet passed to the handler to request a user decision."""
     file_path: str
     fqn: str
     violation_type: SemanticPointer
@@ -16,6 +17,12 @@ class InteractionContext:
 
 
 class InteractionHandler(Protocol):
+    """Protocol for handling user interactions during a check."""
     def process_interactive_session(
         self, contexts: List[InteractionContext]
-    ) -> List[ResolutionAction]: ...
+    ) -> List[ResolutionAction]:
+        """
+        Processes a list of conflicts, returning a list of chosen actions.
+        The length of the returned list MUST match the input list.
+        """
+        ...

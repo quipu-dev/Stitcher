@@ -5,6 +5,7 @@ from ..analysis.models import UsageLocation, ReferenceType
 
 
 class SymbolRenamerTransformer(cst.CSTTransformer):
+    """Performs bulk renaming of identifiers based on an FQN mapping."""
     METADATA_DEPENDENCIES = (PositionProvider,)
 
     def __init__(
@@ -89,6 +90,7 @@ class SymbolRenamerTransformer(cst.CSTTransformer):
 
 
 class NamespaceRenamerTransformer(cst.CSTTransformer):
+    """Specialized transformer for renaming entire module/package namespaces."""
     METADATA_DEPENDENCIES = (PositionProvider,)
 
     def __init__(

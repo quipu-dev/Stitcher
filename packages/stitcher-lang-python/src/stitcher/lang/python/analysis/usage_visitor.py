@@ -13,6 +13,7 @@ from .models import UsageLocation, ReferenceType
 
 
 class UsageRegistry:
+    """A global-in-context index of symbol usages discovered during scanning."""
     def __init__(self):
         # Key: Target FQN (The "Real" Name, e.g., "pkg.mod.Class")
         # Value: List of locations where this symbol is used/referenced
@@ -29,6 +30,7 @@ class UsageRegistry:
 
 
 class UsageScanVisitor(cst.CSTVisitor):
+    """A sophisticated LibCST visitor that maps code identifiers and import paths back to their FQNs."""
     METADATA_DEPENDENCIES = (PositionProvider,)
 
     def __init__(
@@ -63,6 +65,7 @@ class UsageScanVisitor(cst.CSTVisitor):
         ref_type: ReferenceType,
         expand_prefixes: bool = True,
     ):
+        """Internal helper to capture metadata and register a usage location."""
         pos = cast(CodeRange, self.get_metadata(PositionProvider, node))
         loc = UsageLocation(
             file_path=self.file_path,

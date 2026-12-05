@@ -9,6 +9,7 @@ FINGERPRINT_KEY_PATTERN = re.compile(r"^(baseline|current)_[a-z]+_[a-z]+_(hash|t
 
 
 class InvalidFingerprintKeyError(KeyError):
+    """Raised when a key does not conform to the Fingerprint naming axiom."""
     def __init__(self, key: str):
         super().__init__(
             f"Key '{key}' does not conform to the Fingerprint naming axiom "
@@ -18,6 +19,10 @@ class InvalidFingerprintKeyError(KeyError):
 
 @dataclass
 class Fingerprint:
+    """
+    A dynamic, self-validating container for symbol fingerprints.
+    It enforces that all keys adhere to the strict naming axiom.
+    """
     _hashes: Dict[str, str] = field(default_factory=dict)
 
     @staticmethod
@@ -27,6 +32,10 @@ class Fingerprint:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Fingerprint":
+        """
+        Constructs a Fingerprint from a dictionary.
+        Validates all keys immediately. Any invalid key raises InvalidFingerprintKeyError.
+        """
         validated_hashes = {}
         for key, value in data.items():
             cls._validate_key(key)
@@ -35,9 +44,11 @@ class Fingerprint:
         return cls(_hashes=validated_hashes)
 
     def to_dict(self) -> Dict[str, str]:
+        """Returns a copy of the internal hashes."""
         return self._hashes.copy()
 
     def get(self, key: str, default: Optional[str] = None) -> Optional[str]:
+        """Gets a value for a key, validating the key's format."""
         # We validate key on read too, to ensure consumer uses correct keys
         self._validate_key(key)
         return self._hashes.get(key, default)
@@ -58,6 +69,7 @@ class Fingerprint:
         return key in self._hashes
 
     def items(self):
+        """Returns an iterator over the (key, value) pairs of the fingerprint."""
         return self._hashes.items()
 
     def __eq__(self, other: Any) -> bool:

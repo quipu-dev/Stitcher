@@ -85,23 +85,6 @@ pythonpath = [
     "packages/stitcher-analysis/src",
 ]
 
-[tool.stitcher.targets.stitcher]
-scan_paths = [
-    "packages/stitcher-application/src",
-    "packages/stitcher-cli/src",
-    "packages/stitcher-common/src",
-    "packages/stitcher-config/src",
-    "packages/stitcher-index/src",
-    "packages/stitcher-refactor/src",
-    "packages/stitcher-spec/src",
-    "packages/stitcher-stubgen/src",
-    "packages/stitcher-workspace/src",
-    "packages/stitcher-test-utils/src",
-    "packages/stitcher-lang-python/src",
-    "packages/stitcher-analysis/src",
-]
-stub_package = "packages/stitcher-stubs"
-
 [tool.pyright]
 include = ["packages", "tests"]
 extraPaths = [

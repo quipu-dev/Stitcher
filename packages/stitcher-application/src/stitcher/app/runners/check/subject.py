@@ -138,6 +138,10 @@ class IndexCheckSubjectAdapter(CheckSubject):
 
 
 class ASTCheckSubjectAdapter(CheckSubject):
+    """
+    An adapter that provides a CheckSubject interface backed by
+    a live-parsed AST (ModuleDef).
+    """
     def __init__(
         self,
         module_def: ModuleDef,

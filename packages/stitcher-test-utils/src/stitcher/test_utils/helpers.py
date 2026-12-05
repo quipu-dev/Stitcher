@@ -19,6 +19,7 @@ from stitcher.lang.sidecar import LockFileManager
 
 
 def create_populated_index(root_path: Path) -> IndexStore:
+    """Creates a temporary IndexStore and performs a full scan."""
     db_path = root_path / ".stitcher" / "index" / "index.db"
 
     db_manager = DatabaseManager(db_path)
@@ -45,6 +46,7 @@ def create_populated_index(root_path: Path) -> IndexStore:
 def create_test_app(
     root_path: Path, interaction_handler: Optional[InteractionHandler] = None
 ) -> StitcherApp:
+    """Factory to create a StitcherApp instance with Python adapters pre-configured for testing."""
     parser = GriffePythonParser()
     transformer = PythonTransformer()
     strategy = PythonFingerprintStrategy()
@@ -60,6 +62,13 @@ def create_test_app(
 
 
 def get_stored_hashes(project_root: Path, file_path: str) -> Dict[str, dict]:
+    """
+    Test helper to read fingerprints from the appropriate stitcher.lock file.
+
+    This function simulates the logic of finding the owning package and reading
+    the lock file to retrieve fingerprint data, providing it in a format
+    (fragment -> dict) that is easy to assert against in tests.
+    """
     workspace = Workspace(project_root)
     lock_manager = LockFileManager()
 

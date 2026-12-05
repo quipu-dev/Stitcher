@@ -5,6 +5,10 @@ from needle.pointer import L
 
 
 class NoOpInteractionHandler(InteractionHandler):
+    """
+    A non-interactive handler that resolves conflicts based on CLI flags.
+    This preserves the original behavior for CI/CD environments.
+    """
     def __init__(
         self,
         force_relink: bool = False,
@@ -20,6 +24,7 @@ class NoOpInteractionHandler(InteractionHandler):
     def process_interactive_session(
         self, contexts: List[InteractionContext]
     ) -> List[ResolutionAction]:
+        """Processes a list of conflicts non-interactively based on the handler's configuration."""
         actions: List[ResolutionAction] = []
         for context in contexts:
             action = ResolutionAction.SKIP

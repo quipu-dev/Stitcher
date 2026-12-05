@@ -52,6 +52,12 @@ from stitcher.lang.python import PythonURIGenerator
 
 
 class StitcherApp:
+    """
+    The central orchestrator for all Stitcher operations.
+
+    This class coordinates the scanner, document manager, signature manager, and
+    stub generator to execute high-level commands like check, generate, and pump.
+    """
     def __init__(
         self,
         root_path: Path,
@@ -208,6 +214,11 @@ class StitcherApp:
         return all_modules
 
     def run_from_config(self, dry_run: bool = False) -> List[Path]:
+        """
+        Execute the main stub generation workflow based on the configuration found in pyproject.toml.
+
+        This includes scanning source files, processing plugins, and generating .pyi files.
+        """
         self.ensure_index_fresh()
         configs, project_name = self._load_configs()
         all_generated: List[Path] = []
@@ -233,9 +244,20 @@ class StitcherApp:
         return all_generated
 
     def run_init(self) -> None:
+        """
+        Alias for 'pump --reconcile'.
+        Initializes the project by syncing source docs to YAML, respecting existing YAML content.
+        """
         self.run_pump(reconcile=True)
 
     def run_check(self, force_relink: bool = False, reconcile: bool = False) -> bool:
+        """
+        Verify the structural and content consistency between source code and external YAML documentation.
+
+        Args:
+          force_relink: If True, automatically update the signature baseline for functions that have changed.
+          reconcile: If True, automatically accept both signature and doc changes.
+        """
         self.scanner.had_errors = False
         index_stats = self.ensure_index_fresh()
         if not index_stats["success"]:
@@ -317,6 +339,16 @@ class StitcherApp:
         reconcile: bool = False,
         dry_run: bool = False,
     ) -> PumpResult:
+        """
+        Extract new or modified docstrings from source code and update the .stitcher.yaml files.
+
+        Args:
+          strip: If True, remove the extracted docstrings from the source code immediately.
+          force: If True, overwrite existing YAML content with source content in case of conflict.
+          reconcile: If True, prefer existing YAML content and ignore source content in case of conflict.
+        Returns:
+          A PumpResult object indicating success and listing files with now-redundant docstrings.
+        """
         self.ensure_index_fresh()
         bus.info(L.pump.run.start)
         configs, _ = self._load_configs()
@@ -354,6 +386,14 @@ class StitcherApp:
     def run_strip(
         self, files: Optional[List[Path]] = None, dry_run: bool = False
     ) -> List[Path]:
+        """
+        Remove all docstrings from the source code files defined in the configuration or a specific list of files.
+
+        This is a destructive operation used to enforce a "pure code" style where docs live strictly in YAML.
+
+        Args:
+          files: An optional list of specific files to strip. If None, uses config.
+        """
         self.ensure_index_fresh()
         files_to_process = []
         if files:
@@ -370,6 +410,12 @@ class StitcherApp:
         return modified
 
     def run_inject(self, dry_run: bool = False) -> List[Path]:
+        """
+        Inject documentation from .stitcher.yaml files back into the source code as docstrings.
+
+        This operation modifies source files in-place and is intended for "injecting" from
+        the Stitcher workflow back to standard Python development.
+        """
         self.ensure_index_fresh()
         configs, _ = self._load_configs()
         all_modified: List[Path] = []

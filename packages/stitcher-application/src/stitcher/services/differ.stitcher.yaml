@@ -1,4 +1,0 @@
-"Differ": |-
-  Service responsible for generating human-readable differences between text or objects.
-"Differ.generate_text_diff": |-
-  Generates a unified diff string between two text blocks.

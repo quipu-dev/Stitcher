@@ -9,6 +9,7 @@ import click
 
 @dataclass
 class SemanticMenuOption:
+    """Data model representing a single option in an interactive menu, linking a key/action to semantic L pointers."""
     key: str
     action: Union[ResolutionAction, str]  # str allowed for "UNDO"
     label_id: SemanticPointer
@@ -16,14 +17,17 @@ class SemanticMenuOption:
 
 
 class TyperInteractiveRenderer:
+    """Renders interactive prompts using Typer, resolving text via Nexus."""
     def __init__(self, operator):
         self.operator = operator
 
     def show_summary(self, count: int) -> None:
+        """Displays the summary of conflicts found."""
         msg = self.operator(L.interactive.summary).format(count=count)
         typer.echo(msg)
 
     def show_message(self, msg_id: SemanticPointer, color=None, **kwargs) -> None:
+        """Displays a formatted message resolved from an L pointer."""
         msg = self.operator(msg_id).format(**kwargs)
         typer.secho(msg, fg=color)
 
@@ -35,6 +39,7 @@ class TyperInteractiveRenderer:
         options: List[SemanticMenuOption],
         default_action: Any,
     ) -> Any:
+        """Displays the full conflict resolution menu and captures user input."""
         # Header
         header_fmt = self.operator(L.interactive.header.title)
         typer.echo("\n" + ("-" * 20))

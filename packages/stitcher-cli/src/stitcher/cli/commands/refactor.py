@@ -27,6 +27,7 @@ def refactor_command(
         help=nexus(L.cli.option.refactor_yes.help),
     ),
 ):
+    """Apply automated refactorings from a migration script."""
     try:
         app_instance = make_app()
     except WorkspaceNotFoundError as e:

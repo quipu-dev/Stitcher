@@ -29,6 +29,7 @@ class PythonAdapter(LanguageAdapter):
         self.uri_generator = uri_generator
 
     def _get_source_root_for_file(self, file_path: Path) -> Path:
+        """Finds the deepest matching source root for a given file."""
         longest_match: Optional[Path] = None
         for root in self.search_paths:
             try:

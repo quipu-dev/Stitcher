@@ -7,12 +7,14 @@ from .interactive import TyperInteractiveRenderer, SemanticMenuOption
 
 
 class TyperInteractionHandler(InteractionHandler):
+    """An interactive handler using Typer/Click for user prompts."""
     def __init__(self, renderer: TyperInteractiveRenderer):
         self.renderer = renderer
 
     def process_interactive_session(
         self, contexts: List[InteractionContext]
     ) -> List[ResolutionAction]:
+        """Processes a list of conflicts by interactively prompting the user for a resolution for each one."""
         if not sys.stdin.isatty():
             return [ResolutionAction.SKIP] * len(contexts)
 

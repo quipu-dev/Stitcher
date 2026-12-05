@@ -12,23 +12,41 @@ from stitcher.cli.rendering import LEVEL_MAP
 
 
 class SpyRenderer(Renderer):
+    """A renderer that captures structured message data."""
     def __init__(self):
         self.messages: List[Dict[str, Any]] = []
 
     def render(self, message: str, level: str, **kwargs: Any) -> None:
+        """Mock render implementation."""
         # The spy logic mostly acts on record(), but satisfy interface
         pass
 
     def record(self, level: str, msg_id: SemanticPointer, params: Dict[str, Any]):
+        """Records a semantic message call."""
         self.messages.append({"level": level, "id": str(msg_id), "params": params})
 
 
 class SpyBus:
+    """
+    A Test Utility that spies on the global stitcher.common.bus singleton.
+
+    Instead of replacing the bus instance (which fails if modules have already
+    imported the instance via 'from stitcher.common import bus'),
+    this utility patches the instance methods directly.
+    """
     def __init__(self):
         self._spy_renderer = SpyRenderer()
 
     @contextmanager
     def patch(self, monkeypatch: Any, target: str = "stitcher.common.bus"):
+        """
+        Patches the global bus to capture messages.
+
+        Args:
+            monkeypatch: The pytest monkeypatch fixture.
+            target: Kept for compatibility with existing tests, but functionally
+                    we always patch the singleton instance found at stitcher.common.bus.
+        """
         real_bus = stitcher.common.bus
 
         def intercept_present(
@@ -60,9 +78,11 @@ class SpyBus:
         yield self
 
     def get_messages(self) -> List[Dict[str, Any]]:
+        """Returns all messages captured by the spy."""
         return self._spy_renderer.messages
 
     def assert_id_called(self, msg_id: SemanticPointer, level: Optional[str] = None):
+        """Asserts that a message with the given ID was sent."""
         key = str(msg_id)
         found = False
         captured = self.get_messages()

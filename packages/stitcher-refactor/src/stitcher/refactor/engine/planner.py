@@ -36,6 +36,7 @@ from stitcher.spec import Fingerprint
 
 class Planner:
     def plan(self, spec: "MigrationSpec", ctx: RefactorContext) -> List[FileOp]:
+        """Takes a migration spec and generates a flat list of file operations."""
         all_ops: List[FileOp] = []
 
         # --- 1. Intent Collection ---

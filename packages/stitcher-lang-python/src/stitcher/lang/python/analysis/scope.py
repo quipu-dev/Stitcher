@@ -6,6 +6,10 @@ class ScopeAnalyzer:
     def build_from_ir(
         self, module: ModuleDef, logical_module_fqn: str
     ) -> Dict[str, str]:
+        """
+        Builds a local symbol map (name -> FQN) from a Stitcher ModuleDef IR.
+        This map is used by UsageScanVisitor to resolve names in a file's scope.
+        """
         local_symbols: Dict[str, str] = {}
 
         # 1. Register imported aliases (e.g., 'helper' -> 'pkg.utils.helper')
