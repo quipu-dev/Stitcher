@@ -99,6 +99,7 @@ def exported(tmp_path):
 def test_map_layout_and_manifest(exported):
     root, out, manifest = exported
     assert manifest.schema == "stitcher.map.v1"
+    assert manifest.profile == "stitcher.map.python.v1"
     assert manifest.workspace == "."
     assert manifest.language == "python"
     assert manifest.counts["files"] == 4

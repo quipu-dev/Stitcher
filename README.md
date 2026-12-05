@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-**A deterministic codebase map for Python, built for AI-driven refactoring.**
+**A deterministic codebase map for Python and TypeScript, built for AI-driven refactoring.**
 
 [English](./README.md) | [中文](./README.zh.md)
 
@@ -10,10 +10,12 @@
 
 ## What is Stitcher?
 
-Stitcher indexes a Python workspace and exports a versioned, self-contained
-map: files, symbols, lexical scopes, references, resolution states and generic
-edges. It answers *what is here, who references whom, and where*. It does not
-decide *how* to refactor.
+Stitcher indexes a workspace and exports a versioned, self-contained map:
+files, symbols, lexical scopes, references, resolution states and generic
+edges. Python and TypeScript maps share a stable envelope and protocol
+invariants, while each language keeps an independent payload profile. It
+answers *what is here, who references whom, and where*. It does not decide
+*how* to refactor.
 
 The intended workflow is:
 
@@ -25,7 +27,7 @@ AI:       read map -> compute blast radius -> write apply.py -> test -> fix
 ## Key Features
 
 - **Map export:** `stitcher map export` writes `manifest.json`, a queryable
-  `index.sqlite`, and deterministic JSONL tables.
+  `index.sqlite`, and deterministic JSONL tables for Python and TypeScript.
 - **Resolution-complete:** every reference carries `internal` / `external` /
   `unresolved` / `asset` / `internal-not-loaded`.
 - **Edit-complete:** precise ranges (1-based lines, 0-based columns, exclusive
@@ -68,6 +70,12 @@ Writes or incrementally updates `.stitcher/index/`.
 stitcher map export
 ```
 
+TypeScript workspaces use the same command with the TypeScript bridge:
+
+```bash
+stitcher map export --lang ts --tsconfig tsconfig.json
+```
+
 Writes:
 
 ```text
@@ -82,7 +90,13 @@ Writes:
     edges.jsonl
 ```
 
-Options: `--format both|sqlite|jsonl`, `--out DIR`, `--root DIR`.
+Options: `--format both|sqlite|jsonl`, `--out DIR`, `--root DIR`,
+`--lang auto|python|ts`, `--tsconfig FILE`, `--ts-morph-from PACKAGE_JSON`.
+
+The manifest carries a `profile` (for example
+`stitcher.map.typescript.v1`), language-specific `profile_options`, and
+explicit `capabilities` / `unsupported` lists.
+
 
 ### Query the map
 
@@ -153,7 +167,8 @@ scan_paths = ["src"]
 
 When `scan_paths` is empty, Stitcher discovers packages from the workspace.
 
-Map and AI workflow guide: [docs/python-refactoring.md](docs/python-refactoring.md)
+Python map and AI workflow guide: [docs/python-refactoring.md](docs/python-refactoring.md)
+TypeScript map guide: [docs/typescript-map.md](docs/typescript-map.md)
 Architecture decisions: [docs/adr](docs/adr/README.md)
 
 ## License

@@ -1,10 +1,14 @@
-"""Models and validation helpers for the ``stitcher.map.v1`` contract."""
+"""Models and validation helpers for the ``stitcher.map.v1`` contract.
+
+The schema is a stable envelope.  Payload fields belong to a language
+``profile`` and are not maintained as a cross-language union.
+"""
 
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -12,6 +16,11 @@ from zoneinfo import ZoneInfo
 
 MAP_SCHEMA = "stitcher.map.v1"
 MAP_FORMAT_VERSION = 1
+
+PYTHON_PROFILE = "stitcher.map.python.v1"
+TYPESCRIPT_PROFILE = "stitcher.map.typescript.v1"
+
+EXPORT_NAMES = ("files", "symbols", "references", "scopes", "edges")
 
 #: Paths in a map are always workspace-relative POSIX paths.
 _DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
@@ -60,6 +69,7 @@ def now_iso() -> str:
 
 @dataclass
 class MapManifest:
+    profile: str
     language: str
     workspace: str
     git_commit: Optional[str]
@@ -71,11 +81,13 @@ class MapManifest:
     counts: Dict[str, int]
     exports: Dict[str, str]
     index: Optional[str] = "index.sqlite"
+    profile_options: Dict[str, Any] = field(default_factory=dict)
     schema: str = MAP_SCHEMA
 
     def to_dict(self) -> Dict[str, Any]:
         return {
             "schema": self.schema,
+            "profile": self.profile,
             "language": self.language,
             "workspace": self.workspace,
             "git": {"commit": self.git_commit, "dirty": self.git_dirty},
@@ -86,6 +98,7 @@ class MapManifest:
             "counts": dict(self.counts),
             "index": self.index,
             "exports": dict(self.exports),
+            "profile_options": dict(self.profile_options),
         }
 
     def dumps(self) -> str:

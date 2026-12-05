@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import subprocess
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set
 
@@ -23,13 +22,13 @@ from stitcher.spec.plan import TOOL_VERSION
 
 from ..status.snapshot import is_test_path
 from .models import (
-    MAP_SCHEMA,
-    MapError,
+    PYTHON_PROFILE,
     MapManifest,
     make_range,
     now_iso,
     safe_relative_path,
 )
+from .writer import MapEnvelope, MapWriter
 
 ASSET_SUFFIXES = {
     ".json",
@@ -173,28 +172,6 @@ CREATE INDEX idx_map_edges_target ON edges(target);
 CREATE INDEX idx_map_edges_kind ON edges(kind);
 """
 
-EXPORT_NAMES = ("files", "symbols", "references", "scopes", "edges")
-
-
-def _git_metadata(root: Path) -> tuple[Optional[str], Optional[bool]]:
-    try:
-        commit = subprocess.run(
-            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.strip()
-        status = subprocess.run(
-            ["git", "-C", str(root), "status", "--porcelain"],
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-        return (commit or None, bool(status.strip()))
-    except (OSError, subprocess.CalledProcessError):
-        return (None, None)
-
-
 def _is_asset_spec(value: Optional[str]) -> bool:
     if not value:
         return False
@@ -202,12 +179,6 @@ def _is_asset_spec(value: Optional[str]) -> bool:
         return True
     suffix = Path(value.split("?", 1)[0]).suffix.lower()
     return suffix in ASSET_SUFFIXES
-
-
-def _jsonl_line(payload: Dict[str, Any]) -> str:
-    return json.dumps(
-        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    )
 
 
 class MapExporter:
@@ -606,17 +577,7 @@ class MapExporter:
         )
         return edges
 
-    # -- writers -----------------------------------------------------------
-
-    @staticmethod
-    def _write_jsonl(path: Path, rows: Iterable[Dict[str, Any]]) -> int:
-        count = 0
-        with path.open("w", encoding="utf-8", newline="\n") as handle:
-            for row in rows:
-                handle.write(_jsonl_line(row))
-                handle.write("\n")
-                count += 1
-        return count
+    # -- SQLite projection --------------------------------------------------
 
     def _write_sqlite(
         self,
@@ -785,26 +746,6 @@ class MapExporter:
     # -- public API --------------------------------------------------------
 
     def export(self, out_dir: Path, output_format: str = "both") -> MapManifest:
-        if output_format not in {"both", "sqlite", "jsonl"}:
-            raise MapError("output format must be both, sqlite or jsonl")
-
-        out_dir = out_dir.resolve()
-        if out_dir == self.root:
-            raise MapError("refusing to export the map over the workspace root")
-        if out_dir.exists() and not out_dir.is_dir():
-            raise MapError(f"output path is not a directory: {out_dir}")
-        out_dir.mkdir(parents=True, exist_ok=True)
-
-        exports_dir = out_dir / "exports"
-        if output_format in {"both", "jsonl"}:
-            exports_dir.mkdir(parents=True, exist_ok=True)
-        for name in EXPORT_NAMES:
-            (exports_dir / f"{name}.jsonl").unlink(missing_ok=True)
-
-        sqlite_path = out_dir / "index.sqlite"
-        if output_format == "jsonl" and sqlite_path.exists():
-            sqlite_path.unlink()
-
         with self.db.get_connection() as conn:
             files = list(self._iter_file_rows(conn))
             py_paths = {row["path"] for row in files}
@@ -819,64 +760,42 @@ class MapExporter:
             references = list(self._iter_reference_rows(conn, py_paths))
             edges = self._build_edges(symbols, references)
 
-        exports: Dict[str, str] = {}
-        if output_format in {"both", "jsonl"}:
-            records = {
-                "files": files,
-                "symbols": symbols,
-                "references": references,
-                "scopes": scopes,
-                "edges": edges,
-            }
-            for name in EXPORT_NAMES:
-                relative = f"exports/{name}.jsonl"
-                self._write_jsonl(exports_dir / f"{name}.jsonl", records[name])
-                exports[name] = safe_relative_path(relative, "export path")
+        records = {
+            "files": files,
+            "symbols": symbols,
+            "references": references,
+            "scopes": scopes,
+            "edges": edges,
+        }
 
-        index_path: Optional[str] = None
-        if output_format in {"both", "sqlite"}:
+        def sqlite_writer(
+            path: Path, rows: Dict[str, List[Dict[str, Any]]]
+        ) -> None:
             self._write_sqlite(
-                sqlite_path,
-                files,
-                symbols,
-                scopes,
+                path,
+                rows["files"],
+                rows["symbols"],
+                rows["scopes"],
                 bindings,
-                references,
-                edges,
+                rows["references"],
+                rows["edges"],
             )
-            index_path = "index.sqlite"
 
-        commit, dirty = _git_metadata(self.root)
-        manifest = MapManifest(
+        envelope = MapEnvelope(
+            profile=PYTHON_PROFILE,
             language="python",
-            workspace=".",
-            git_commit=commit,
-            git_dirty=dirty,
-            generated_at=self.generated_at,
-            tool_version=self.tool_version,
             capabilities=CAPABILITIES,
             unsupported=UNSUPPORTED,
-            counts={
-                "files": len(files),
-                "symbols": len(symbols),
-                "references": len(references),
-                "scopes": len(scopes),
-                "edges": len(edges),
-            },
-            exports=exports,
-            index=index_path,
+            tool_version=self.tool_version,
+            generated_at=self.generated_at,
         )
-        (out_dir / "manifest.json").write_text(
-            manifest.dumps(), encoding="utf-8", newline="\n"
+        return MapWriter(self.root, envelope, sqlite_writer).write(
+            out_dir, output_format, records
         )
-        return manifest
 
 
 __all__ = [
     "CAPABILITIES",
-    "EXPORT_NAMES",
-    "MAP_SCHEMA",
-    "UNSUPPORTED",
-    "MapError",
     "MapExporter",
+    "UNSUPPORTED",
 ]

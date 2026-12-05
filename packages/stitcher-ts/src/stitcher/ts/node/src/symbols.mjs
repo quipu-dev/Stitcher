@@ -1,56 +1,74 @@
-export function collectSymbols({ sourceFiles, Node, relOf }) {
+import { createHash } from 'node:crypto';
+
+import {
+  isDeclarationFile,
+  isGeneratedFile,
+  isTestFile,
+  languageOf,
+} from './constants.mjs';
+
+const CODE_EXT_RE = /\.(tsx?|mts|cts|jsx?)$/i;
+
+function stripExtension(path) {
+  return path.replace(CODE_EXT_RE, '');
+}
+
+function hashText(text) {
+  return `sha256:${createHash('sha256').update(text, 'utf8').digest('hex')}`;
+}
+
+export function collectSymbols({
+  sourceFiles,
+  Node,
+  SyntaxKind,
+  relOf,
+  packageOf,
+}) {
   const symbols = [];
-  const declToId = new Map();
-  const moduleIdByFile = new Map();
-  const usedIds = new Set();
   const files = [];
+  const declToId = new Map();
+  const declScopeKey = new Map();
+  const moduleIdByFile = new Map();
+  const symbolByLogical = new Map();
+  const usedModuleIds = new Set();
 
   const declKey = (node) =>
     `${node.getSourceFile().getFilePath()}:${node.getStart()}`;
 
-  const loc = (sf, pos) => {
+  // ts-morph's getLineAndColumnAtPos uses 1-based lines and 1-based
+  // columns; the map contract uses 1-based lines and 0-based columns.
+  const pointOf = (sf, pos) => {
     const point = sf.getLineAndColumnAtPos(pos);
-    return { line: point.line, column: point.column };
+    return [point.line, Math.max(0, point.column - 1)];
   };
 
-  const uniqueId = (base, sf, pos) => {
-    let id = base;
-    if (usedIds.has(id)) {
-      const point = sf.getLineAndColumnAtPos(pos);
-      id = `${base}@L${point.line}C${point.column}`;
+  const rangeOf = (sf, node, nameNode = null) => {
+    const target = nameNode || node;
+    return {
+      start: pointOf(sf, target.getStart()),
+      end: pointOf(sf, target.getEnd()),
+    };
+  };
+
+  const modifiersOf = (node) => {
+    try {
+      return (node.getModifiers?.() || []).map((item) => item.getText());
+    } catch {
+      return [];
     }
-    let index = 2;
-    while (usedIds.has(id)) id = `${base}@${index++}`;
-    usedIds.add(id);
-    return id;
   };
 
-  const addSymbol = (node, opts) => {
-    const sf = node.getSourceFile();
-    const start = node.getStart();
-    const end = node.getEnd();
-    const begin = loc(sf, start);
-    const finish = loc(sf, end);
-    const relative = relOf(sf.getFilePath());
-    const id = uniqueId(`ts://${relative}#${opts.logical}`, sf, start);
-    symbols.push({
-      id,
-      file: relative,
-      name: opts.name,
-      kind: opts.kind,
-      logical_path: opts.logical,
-      canonical_fqn: `${relative.replace(/\.(tsx?|mts|cts)$/, '')}#${opts.logical}`,
-      exported: !!opts.exported,
-      is_default: !!opts.isDefault,
-      is_type_only: !!opts.isTypeOnly,
-      lineno: begin.line,
-      col_offset: begin.column,
-      end_lineno: finish.line,
-      end_col_offset: finish.column,
-    });
-    declToId.set(declKey(node), id);
-    return id;
+  const visibilityOf = (node) => {
+    const modifiers = modifiersOf(node);
+    if (modifiers.includes('private')) return 'private';
+    if (modifiers.includes('protected')) return 'protected';
+    return 'public';
   };
+
+  const isAmbient = (node, filePath) =>
+    isDeclarationFile(filePath) ||
+    modifiersOf(node).includes('declare') ||
+    Boolean(node.hasModifier?.(SyntaxKind.DeclareKeyword));
 
   const exportedInfo = (node) => {
     let exported = false;
@@ -68,42 +86,115 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
     return { exported, isDefault };
   };
 
+  const addSymbol = (node, opts) => {
+    const sf = node.getSourceFile();
+    const filePath = sf.getFilePath();
+    const relative = relOf(filePath);
+    const fileId = `file:${relative}`;
+    const range = rangeOf(sf, node, opts.nameNode || null);
+    const logical = opts.logical;
+    const baseId = `ts://${relative}#${logical}`;
+    const existing = symbolByLogical.get(baseId);
+    if (existing) {
+      declToId.set(declKey(node), existing.id);
+      if (!existing.declarations) {
+        existing.declarations = [
+          { file_id: existing.file_id, range: existing.range },
+        ];
+      }
+      existing.declarations.push({ file_id: fileId, range });
+      if (opts.exported) existing.exported = true;
+      if (opts.isDefault) existing.is_default = true;
+      return existing.id;
+    }
+
+    const symbol = {
+      id: baseId,
+      file_id: fileId,
+      name: opts.name,
+      kind: opts.kind,
+      canonical_fqn: `${stripExtension(relative)}#${logical}`,
+      logical_path: logical,
+      range,
+      scope_id: null,
+      exported: !!opts.exported,
+      is_default: !!opts.isDefault,
+      is_type_only: !!opts.isTypeOnly,
+      alias_target_id: null,
+      visibility: opts.visibility ?? 'public',
+      is_ambient: !!opts.isAmbient,
+      is_declared: !!opts.isDeclared,
+      is_optional: !!opts.isOptional,
+    };
+    symbols.push(symbol);
+    symbolByLogical.set(baseId, symbol);
+    declToId.set(declKey(node), symbol.id);
+    declScopeKey.set(symbol.id, declKey(node));
+    return symbol.id;
+  };
+
   for (const sf of sourceFiles) {
-    const relative = relOf(sf.getFilePath());
+    const filePath = sf.getFilePath();
+    const relative = relOf(filePath);
     const text = sf.getFullText();
+    const declaration = isDeclarationFile(relative);
+    const ambient = declaration;
+
     files.push({
+      id: `file:${relative}`,
       path: relative,
+      language: languageOf(relative),
+      module_fqn: stripExtension(relative),
+      package: packageOf(filePath),
+      content_hash: hashText(text),
       bytes: Buffer.byteLength(text),
-      lines: text.length ? text.split('\n').length : 0,
-      language: 'typescript',
+      lines: text ? text.split('\n').length : 0,
+      is_test: isTestFile(relative),
+      is_declaration: declaration,
+      is_generated: isGeneratedFile(relative, text),
     });
 
-    const moduleId = uniqueId(`ts://${relative}`, sf, 0);
+    let moduleId = `ts://${relative}`;
+    if (usedModuleIds.has(moduleId)) {
+      moduleId = `${moduleId}#module`;
+    }
+    usedModuleIds.add(moduleId);
     symbols.push({
       id: moduleId,
-      file: relative,
-      name: relative.split('/').pop().replace(/\.(tsx?|mts|cts)$/, ''),
+      file_id: `file:${relative}`,
+      name: relative.split('/').pop().replace(CODE_EXT_RE, ''),
       kind: 'module',
+      canonical_fqn: stripExtension(relative),
       logical_path: '<module>',
-      canonical_fqn: relative.replace(/\.(tsx?|mts|cts)$/, ''),
+      range: {
+        start: [1, 0],
+        end: [text ? text.split('\n').length : 0, 0],
+      },
+      scope_id: null,
       exported: true,
       is_default: false,
       is_type_only: false,
-      lineno: 1,
-      col_offset: 0,
-      end_lineno: text.length ? text.split('\n').length : 0,
-      end_col_offset: 0,
+      alias_target_id: null,
+      visibility: 'public',
+      is_ambient: ambient,
+      is_declared: true,
+      is_optional: false,
     });
-    moduleIdByFile.set(sf.getFilePath(), moduleId);
+    moduleIdByFile.set(filePath, moduleId);
+    declScopeKey.set(moduleId, declKey(sf));
 
     for (const stmt of sf.getStatements()) {
+      const exported = exportedInfo(stmt);
       if (Node.isClassDeclaration(stmt)) {
         const name = stmt.getName() || '<default>';
         addSymbol(stmt, {
           name,
           kind: 'class',
           logical: name,
-          ...exportedInfo(stmt),
+          nameNode: stmt.getNameNode?.(),
+          ...exported,
+          isAmbient: isAmbient(stmt, relative),
+          isDeclared: isAmbient(stmt, relative),
         });
         for (const member of stmt.getMembers()) {
           let memberName = null;
@@ -129,9 +220,15 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
               name: memberName,
               kind: memberKind,
               logical: `${name}.${memberName}`,
+              nameNode: member.getNameNode?.(),
+              nameNode: member.getNameNode?.(),
               exported: false,
               isDefault: false,
               isTypeOnly: false,
+              visibility: visibilityOf(member),
+              isOptional: Boolean(member.hasQuestionToken?.()),
+              isAmbient: isAmbient(member, relative),
+              isDeclared: isAmbient(member, relative),
             });
           }
         }
@@ -141,8 +238,11 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
           name,
           kind: 'interface',
           logical: name,
-          ...exportedInfo(stmt),
+          nameNode: stmt.getNameNode?.(),
+          ...exported,
           isTypeOnly: true,
+          isDeclared: true,
+          isAmbient: isAmbient(stmt, relative),
         });
         for (const member of stmt.getMembers()) {
           let memberName = null;
@@ -159,9 +259,13 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
               name: memberName,
               kind: memberKind,
               logical: `${name}.${memberName}`,
+              nameNode: member.getNameNode?.(),
+              nameNode: member.getNameNode?.(),
               exported: false,
               isDefault: false,
               isTypeOnly: true,
+              isDeclared: true,
+              isOptional: Boolean(member.hasQuestionToken?.()),
             });
           }
         }
@@ -171,8 +275,11 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
           name,
           kind: 'type_alias',
           logical: name,
-          ...exportedInfo(stmt),
+          nameNode: stmt.getNameNode?.(),
+          ...exported,
           isTypeOnly: true,
+          isDeclared: true,
+          isAmbient: isAmbient(stmt, relative),
         });
       } else if (Node.isEnumDeclaration(stmt)) {
         const name = stmt.getName();
@@ -180,7 +287,10 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
           name,
           kind: 'enum',
           logical: name,
-          ...exportedInfo(stmt),
+          nameNode: stmt.getNameNode?.(),
+          ...exported,
+          isAmbient: isAmbient(stmt, relative),
+          isDeclared: isAmbient(stmt, relative),
         });
         for (const member of stmt.getMembers()) {
           const memberName = member.getName();
@@ -188,6 +298,7 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
             name: memberName,
             kind: 'enum_member',
             logical: `${name}.${memberName}`,
+            nameNode: member.getNameNode?.(),
             exported: false,
             isDefault: false,
             isTypeOnly: false,
@@ -199,18 +310,23 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
           name,
           kind: 'function',
           logical: name,
-          ...exportedInfo(stmt),
+          nameNode: stmt.getNameNode?.(),
+          ...exported,
+          isAmbient: isAmbient(stmt, relative),
+          isDeclared: isAmbient(stmt, relative),
         });
       } else if (Node.isVariableStatement(stmt)) {
-        const info = exportedInfo(stmt);
-        for (const declaration of stmt.getDeclarations()) {
-          const name = declaration.getName();
+        for (const declarationNode of stmt.getDeclarations()) {
+          const name = declarationNode.getName();
           if (name.startsWith('{') || name.startsWith('[')) continue;
-          addSymbol(declaration, {
+          addSymbol(declarationNode, {
             name,
             kind: 'variable',
             logical: name,
-            ...info,
+            nameNode: declarationNode.getNameNode?.(),
+            ...exported,
+            isAmbient: isAmbient(declarationNode, relative),
+            isDeclared: isAmbient(declarationNode, relative),
           });
         }
       } else if (Node.isModuleDeclaration(stmt)) {
@@ -219,11 +335,14 @@ export function collectSymbols({ sourceFiles, Node, relOf }) {
           name,
           kind: 'namespace',
           logical: name,
-          ...exportedInfo(stmt),
+          nameNode: stmt.getNameNode?.(),
+          ...exported,
+          isAmbient: isAmbient(stmt, relative),
+          isDeclared: isAmbient(stmt, relative),
         });
       }
     }
   }
 
-  return { symbols, declToId, moduleIdByFile, files };
+  return { symbols, files, declToId, declScopeKey, moduleIdByFile };
 }

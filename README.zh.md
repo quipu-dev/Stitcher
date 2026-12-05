@@ -2,7 +2,7 @@
 
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-**为 AI 重构而生的、确定性的 Python 代码库地图引擎。**
+**为 AI 重构而生的、确定性的 Python / TypeScript 代码库地图引擎。**
 
 [English](./README.md) | [中文](./README.zh.md)
 
@@ -10,7 +10,7 @@
 
 ## 什么是 Stitcher?
 
-Stitcher 为 Python 工作区建立索引，并导出版本化、自包含的地图：文件、符号、词法作用域、引用、解析状态与通用边。它回答“代码里有什么、谁引用了谁、在哪个位置”，不决定“怎么改”。
+Stitcher 为工作区建立索引，并导出版本化、自包含的地图：文件、符号、词法作用域、引用、解析状态与通用边。Python 与 TypeScript 地图共享稳定信封与协议不变量，但各自拥有独立的 payload profile。它回答“代码里有什么、谁引用了谁、在哪个位置”，不决定“怎么改”。
 
 目标工作流：
 
@@ -21,7 +21,7 @@ AI：读地图 -> 计算爆炸范围 -> 写 apply.py -> 测试 -> 修正
 
 ## 核心功能
 
--   **地图导出：** `stitcher map export` 输出 `manifest.json`、可查询的 `index.sqlite` 与确定的 JSONL 表。
+-   **地图导出：** `stitcher map export` 为 Python / TypeScript 输出 `manifest.json`、可查询的 `index.sqlite` 与确定的 JSONL 表。
 -   **resolution-complete：** 每条引用都带 `internal` / `external` / `unresolved` / `asset` / `internal-not-loaded`。
 -   **edit-complete：** 精确 range（行从 1 开始、列从 0 开始、end 排他）、内容哈希，以及导入元数据（`module_specifier`、`imported_name`、`local_name`、`is_relative`、`is_type_only`）。
 -   **作用域与绑定：** 区分模块级符号与同名局部变量。
@@ -58,6 +58,12 @@ stitcher index build
 stitcher map export
 ```
 
+TypeScript 工作区使用同一个命令：
+
+```bash
+stitcher map export --lang ts --tsconfig tsconfig.json
+```
+
 输出：
 
 ```text
@@ -72,7 +78,11 @@ stitcher map export
     edges.jsonl
 ```
 
-选项：`--format both|sqlite|jsonl`、`--out DIR`、`--root DIR`。
+选项：`--format both|sqlite|jsonl`、`--out DIR`、`--root DIR`、
+`--lang auto|python|ts`、`--tsconfig FILE`、`--ts-morph-from PACKAGE_JSON`。
+
+manifest 包含 `profile`（例如 `stitcher.map.typescript.v1`）、语言特有的
+`profile_options`，以及显式的 `capabilities` / `unsupported`。
 
 ### 查询地图
 
@@ -133,7 +143,8 @@ scan_paths = ["src"]
 
 当 `scan_paths` 为空时，Stitcher 从工作区自动发现包。
 
-地图与 AI 重构指南：[docs/python-refactoring.md](docs/python-refactoring.md)
+Python 地图与 AI 重构指南：[docs/python-refactoring.md](docs/python-refactoring.md)
+TypeScript 地图指南：[docs/typescript-map.md](docs/typescript-map.md)
 架构决策记录：[docs/adr](docs/adr/README.md)
 
 ## 许可证

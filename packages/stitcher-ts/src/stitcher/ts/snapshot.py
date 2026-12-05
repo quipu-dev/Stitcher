@@ -19,6 +19,21 @@ def _load(path: Path) -> Any:
     return json.loads(path.read_text("utf-8"))
 
 
+def _path_of(item: Any, field: str, id_field: str) -> str:
+    value = item.get(field)
+    if value:
+        return value
+    file_id = item.get(id_field) or ""
+    return file_id[5:] if file_id.startswith("file:") else file_id
+
+
+def _line_range(item: Any) -> tuple[int, int]:
+    range_ = item.get("range") or {}
+    start = range_.get("start") or [item.get("lineno") or 0, 0]
+    end = range_.get("end") or [item.get("end_lineno") or start[0], 0]
+    return int(start[0] or 0), int(end[0] or 0)
+
+
 def snapshot_from_dir(
     out_dir: Path,
     root: Path,
@@ -33,7 +48,9 @@ def snapshot_from_dir(
         item["path"] for item in raw_files if is_test_path(item["path"], "typescript")
     }
     test_reference_count = sum(
-        1 for item in raw_refs if item.get("source_file") in test_paths
+        1
+        for item in raw_refs
+        if _path_of(item, "source_file", "source_file_id") in test_paths
     )
 
     files: list[FileInfo] = []
@@ -52,19 +69,21 @@ def snapshot_from_dir(
 
     symbols: list[SymbolInfo] = []
     for item in raw_symbols:
-        if not include_tests and item.get("file") in test_paths:
+        file_path = _path_of(item, "file", "file_id")
+        if not include_tests and file_path in test_paths:
             continue
         name = item.get("name") or ""
+        lineno, end_lineno = _line_range(item)
         symbols.append(
             SymbolInfo(
                 id=item["id"],
-                file=item["file"],
+                file=file_path,
                 name=name,
                 kind=item.get("kind") or "unknown",
                 logical_path=item.get("logical_path"),
                 canonical_fqn=item.get("canonical_fqn"),
-                lineno=int(item.get("lineno") or 0),
-                end_lineno=int(item.get("end_lineno") or 0),
+                lineno=lineno,
+                end_lineno=end_lineno,
                 public=bool(item.get("exported")) and not name.startswith("_"),
                 is_type_only=bool(item.get("is_type_only")),
             )
@@ -74,21 +93,23 @@ def snapshot_from_dir(
     asset_references = 0
     external_references = 0
     for item in raw_refs:
-        if not include_tests and item.get("source_file") in test_paths:
+        source_file = _path_of(item, "source_file", "source_file_id")
+        if not include_tests and source_file in test_paths:
             continue
         resolution = item.get("resolution")
+        lineno, _ = _line_range(item)
         if resolution == "asset":
             asset_references += 1
         elif resolution == "external":
             external_references += 1
         references.append(
             ReferenceInfo(
-                source_file=item["source_file"],
+                source_file=source_file,
                 kind=item.get("kind") or "unknown",
                 target_id=item.get("target_id"),
                 target_file=item.get("target_file"),
                 target_fqn=item.get("target_fqn"),
-                lineno=int(item.get("lineno") or 0),
+                lineno=lineno,
                 edge_kind=(
                     "type"
                     if item.get("is_type_only") or item.get("kind") == "type"

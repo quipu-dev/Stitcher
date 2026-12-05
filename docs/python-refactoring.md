@@ -47,6 +47,7 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
 ```json
 {
   "schema": "stitcher.map.v1",
+  "profile": "stitcher.map.python.v1",
   "language": "python",
   "workspace": ".",
   "git": {"commit": "abc1234", "dirty": false},
@@ -62,7 +63,8 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
     "references": "exports/references.jsonl",
     "scopes": "exports/scopes.jsonl",
     "edges": "exports/edges.jsonl"
-  }
+  },
+  "profile_options": {}
 }
 ```
 
