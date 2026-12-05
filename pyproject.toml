@@ -93,7 +93,6 @@ extraPaths = [
     "packages/stitcher-application/src",
     "packages/stitcher-cli/src",
     "packages/stitcher-test-utils/src",
-    "packages/stitcher-stubs/src",
     "packages/stitcher-refactor/src",
     "packages/stitcher-stubgen/src",
     "packages/stitcher-index/src",
