@@ -21,7 +21,6 @@ stitcher = "stitcher.cli.main:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/stitcher"]
-include = ["/src/stitcher/cli/assets"]
 
 [tool.uv.sources]
 stitcher-core = { workspace = true }
