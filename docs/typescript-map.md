@@ -2,7 +2,7 @@
 
 `stitcher-ts` 是 TypeScript / JavaScript 地图提供者，不是重构执行器。它把
 tsconfig / jsconfig / 合成配置 + ts-morph 的解析结果导出为
-`stitcher.map.v1` 信封 + `stitcher.map.typescript.v2` profile 的地图；
+`stitcher.map.v1` 信封 + `stitcher.map.typescript.v3` profile 的地图；
 变换由 AI 使用 `ts-morph` / TypeScript Compiler API 完成。
 
 > 当前范围：单项目配置。项目引用、多 tsconfig、pnpm workspace package
@@ -59,6 +59,8 @@ stitcher map export --lang js \
     references.jsonl
     scopes.jsonl
     edges.jsonl
+    file_imports.jsonl
+    impact_files.jsonl
 ```
 
 ## 3. 配置发现
@@ -117,9 +119,18 @@ stitcher map export --lang js \
 ```json
 {
   "schema": "stitcher.map.v1",
-  "profile": "stitcher.map.typescript.v2",
+  "profile": "stitcher.map.typescript.v3",
   "language": "typescript",
   "workspace": ".",
+  "workspace_info": {
+    "package_manager": "pnpm",
+    "build_backend": "vite",
+    "language_version": ">=20",
+    "test_framework": "vitest",
+    "config_files": ["package.json", "tsconfig.json", "pnpm-lock.yaml"],
+    "entrypoints": ["src/index.ts"],
+    "detection": "declared"
+  },
   "git": {"commit": "abc1234", "dirty": false},
   "generated_at": "2026-12-05T21:00:00+08:00",
   "tool_version": "0.4.0",
@@ -147,14 +158,18 @@ stitcher map export --lang js \
     "symbols": 0,
     "references": 0,
     "scopes": 0,
-    "edges": 0
+    "edges": 0,
+    "file_imports": 0,
+    "impact_files": 0
   },
   "exports": {
     "files": "exports/files.jsonl",
     "symbols": "exports/symbols.jsonl",
     "references": "exports/references.jsonl",
     "scopes": "exports/scopes.jsonl",
-    "edges": "exports/edges.jsonl"
+    "edges": "exports/edges.jsonl",
+    "file_imports": "exports/file_imports.jsonl",
+    "impact_files": "exports/impact_files.jsonl"
   },
   "exports_meta": {
     "files": {
@@ -163,6 +178,11 @@ stitcher map export --lang js \
       "bytes": 0,
       "sha256": "..."
     }
+  },
+  "contract": {
+    "version": "stitcher.map.contract.1",
+    "fields": {"references.resolution": {"enum": {"internal": "...", "asset": "..."}}},
+    "invariants": ["impact_files 仅由 references 与 file_imports 推导"]
   },
   "index": "index.sqlite",
   "profile_options": {}
@@ -238,6 +258,8 @@ profile 不生成 alias 节点或 `aliases` 边。
   "canonical_fqn": "src/app#run",
   "logical_path": "run",
   "range": {"start": [2, 9], "end": [2, 12]},
+  "name_range": {"start": [2, 9], "end": [2, 12]},
+  "declaration_range": {"start": [2, 0], "end": [5, 1]},
   "scope_id": "scope:src/app.ts:module",
   "exported": true,
   "is_default": false,
@@ -249,7 +271,7 @@ profile 不生成 alias 节点或 `aliases` 边。
 }
 ```
 
-- `range` 指向定义名本身；
+- `name_range` 指向定义名本身；`declaration_range` 覆盖完整声明（含修饰符到声明体结束）；`range` 是 `name_range` 的兼容别名，已标记 deprecated；
 - 构造器没有名字节点，其 `range` 指向 `constructor` 关键字（不是整个成员，
   也不是截断的 `cons`）；
 - module 符号的 `range` 覆盖文件内容：`start` 为 `[1, 0]`，`end` 为最后一
@@ -260,6 +282,8 @@ profile 不生成 alias 节点或 `aliases` 边。
   `declarations: [{file_id, range}]`，SQLite 中投影为
   `symbols.declarations_json`；
 - `visibility` 默认 `public`；
+
+影响面由 `impact_files.jsonl`（SQLite 同名表）给出：`distance = 1` 表示文件内存在指向该符号的 internal reference，更大的 `distance` 沿 `file_imports` 反向传递（A 导入 B，B 受影响则 A 加一）。`file_imports` 是 `imports` / `reexports` 边的文件级投影。它是保守上界，不承诺符号级数据流精度。
 - `is_ambient` 标记 `declare` / `.d.ts`；
 - `is_declared` 标记仅声明实体（interface / type alias / ambient）。
 
@@ -515,7 +539,7 @@ asset:<specifier>         资源
 ```text
 1. stitcher map export --lang ts
 2. 读 manifest，确认 schema = stitcher.map.v1、
-   profile = stitcher.map.typescript.v2、
+   profile = stitcher.map.typescript.v3、
    profile_options.scope 覆盖目标文件
 3. 用 SQL / JSONL / ts-morph 计算目标符号与引用
 4. 自己写 apply.ts

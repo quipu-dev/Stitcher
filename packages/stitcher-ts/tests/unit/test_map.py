@@ -183,15 +183,27 @@ def test_typescript_map_manifest_and_sqlite(tmp_path):
         "references": 1,
         "scopes": 1,
         "edges": 2,
+        "file_imports": 0,
+        "impact_files": 1,
     }
     assert data["profile_options"]["module_resolution"] == "bundler"
     assert data["exports_meta"]["files"]["rows"] == 1
     assert data["exports_meta"]["files"]["sha256"]
     assert "jsx" in data["capabilities"]
     assert "project_references" in data["unsupported"]
+    assert data["contract"]["version"] == "stitcher.map.contract.1"
+    assert data["workspace_info"]["detection"] in {"declared", "inferred", "unknown"}
     assert manifest.profile == TYPESCRIPT_PROFILE
 
-    for name in ("files", "symbols", "references", "scopes", "edges"):
+    for name in (
+        "files",
+        "symbols",
+        "references",
+        "scopes",
+        "edges",
+        "file_imports",
+        "impact_files",
+    ):
         assert (out / "exports" / f"{name}.jsonl").is_file()
     assert not (out / ".gitignore").exists()
 
@@ -204,9 +216,11 @@ def test_typescript_map_manifest_and_sqlite(tmp_path):
             "scope_bindings",
             "references",
             "edges",
+            "impact_files",
         ):
             count = conn.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
             assert count > 0
+        assert conn.execute("SELECT COUNT(*) FROM file_imports").fetchone()[0] >= 0
         row = conn.execute(
             'SELECT imported_name, resolution FROM "references" LIMIT 1'
         ).fetchone()

@@ -66,6 +66,8 @@ class MapEnvelope:
     generated_at: str = field(default_factory=now_iso)
     profile_options: Dict[str, Any] = field(default_factory=dict)
     schema: str = MAP_SCHEMA
+    contract: Dict[str, Any] = field(default_factory=dict)
+    workspace_info: Dict[str, Any] = field(default_factory=dict)
 
 
 class MapWriter:
@@ -161,7 +163,7 @@ class MapWriter:
                 raise MapError(
                     f"profile {self.envelope.profile!r} has no SQLite projector"
                 )
-            self.sqlite_writer(sqlite_path, records)
+            self.sqlite_writer(sqlite_path, {**records, **extras})
             index_path = "index.sqlite"
 
         commit, dirty = _git_metadata(self.root)
@@ -181,6 +183,8 @@ class MapWriter:
             index=index_path,
             profile_options=dict(self.envelope.profile_options),
             schema=self.envelope.schema,
+            contract=dict(self.envelope.contract),
+            workspace_info=dict(self.envelope.workspace_info),
         )
         (out_dir / "manifest.json").write_text(
             manifest.dumps(), encoding="utf-8", newline="\n"

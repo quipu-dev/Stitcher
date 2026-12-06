@@ -99,7 +99,7 @@ def exported(tmp_path):
 def test_map_layout_and_manifest(exported):
     root, out, manifest = exported
     assert manifest.schema == "stitcher.map.v1"
-    assert manifest.profile == "stitcher.map.python.v2"
+    assert manifest.profile == "stitcher.map.python.v3"
     assert manifest.workspace == "."
     assert manifest.language == "python"
     assert manifest.counts["files"] == 4
@@ -115,6 +115,8 @@ def test_map_layout_and_manifest(exported):
         "edges",
         "edges_unique",
         "scope_bindings",
+        "file_imports",
+        "impact_files",
     }
     for relative in manifest.exports.values():
         assert (out / relative).is_file()

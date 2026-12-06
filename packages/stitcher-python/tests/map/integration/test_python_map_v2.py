@@ -170,11 +170,29 @@ def test_resolution_reason_separates_missing_members(exported):
 
 def test_extra_exports_and_module_scope_ranges(exported):
     _, out, manifest = exported
-    assert manifest.profile == "stitcher.map.python.v2"
+    assert manifest.profile == "stitcher.map.python.v3"
     assert (out / "exports" / "edges_unique.jsonl").is_file()
     assert (out / "exports" / "scope_bindings.jsonl").is_file()
+    assert (out / "exports" / "file_imports.jsonl").is_file()
+    assert (out / "exports" / "impact_files.jsonl").is_file()
     assert manifest.counts["edges_unique"] <= manifest.counts["edges"]
     assert manifest.counts["scope_bindings"] > 0
+    assert manifest.counts["file_imports"] >= 0
+    assert manifest.counts["impact_files"] >= 0
+    assert manifest.contract["version"] == "stitcher.map.contract.1"
+    assert "symbols.declaration_range" in manifest.contract["fields"]
+    assert manifest.workspace_info["detection"] in {"declared", "inferred", "unknown"}
+    assert manifest.workspace_info["config_files"]
+
+    symbols = _read_jsonl(out / "exports/symbols.jsonl")
+    non_module = [symbol for symbol in symbols if symbol["kind"] != "module"]
+    assert non_module
+    for symbol in non_module:
+        assert symbol["name_range"] == symbol["range"]
+        assert symbol["declaration_range"]["start"][0] <= symbol["name_range"]["start"][0]
+        assert (
+            symbol["declaration_range"]["end"][0] >= symbol["name_range"]["end"][0]
+        )
 
     scopes = _read_jsonl(out / "exports/scopes.jsonl")
     module_scopes = [scope for scope in scopes if scope["kind"] == "module"]
@@ -193,6 +211,12 @@ def test_sqlite_v2_tables(exported):
         assert {"distribution", "source_root", "top_level_module"} <= files
         symbols = {row[1] for row in conn.execute("PRAGMA table_info(symbols)")}
         assert {"is_property", "declarations_json"} <= symbols
+        assert {
+            "declaration_start_line",
+            "declaration_start_col",
+            "declaration_end_line",
+            "declaration_end_col",
+        } <= symbols
         references = {
             row[1] for row in conn.execute('PRAGMA table_info("references")')
         }
@@ -200,6 +224,6 @@ def test_sqlite_v2_tables(exported):
         tables = {
             row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
         }
-        assert "edges_unique" in tables
+        assert {"edges_unique", "file_imports", "impact_files"} <= tables
     finally:
         conn.close()

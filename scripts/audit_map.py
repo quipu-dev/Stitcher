@@ -70,6 +70,8 @@ def main() -> int:
         "edges",
         "edges_unique",
         "scope_bindings",
+        "file_imports",
+        "impact_files",
     ):
         try:
             count_db = db.execute(f'select count(*) from "{table}"').fetchone()[0]

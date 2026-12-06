@@ -240,10 +240,10 @@ def test_scopes_have_stable_kind_and_anchor(exported):
 
 def test_manifest_v2_metadata_and_checksums(exported):
     _, target, manifest = exported
-    assert manifest.profile == "stitcher.map.typescript.v2"
+    assert manifest.profile == "stitcher.map.typescript.v3"
     data = json.loads((target / "manifest.json").read_text())
     assert data["schema"] == "stitcher.map.v1"
-    assert data["profile"] == "stitcher.map.typescript.v2"
+    assert data["profile"] == "stitcher.map.typescript.v3"
     assert "glob_dependencies" in data["capabilities"]
     assert "glob_expansion" in data["unsupported"]
     assert "aliases" not in data["capabilities"]

@@ -89,4 +89,4 @@ def test_typescript_map_monorepo_packages(tmp_path):
     ]
     assert package_import
     assert package_import[0]["resolution"] == "internal"
-    assert manifest.profile == "stitcher.map.typescript.v2"
+    assert manifest.profile == "stitcher.map.typescript.v3"

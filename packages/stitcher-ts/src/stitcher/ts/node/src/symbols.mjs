@@ -67,6 +67,30 @@ export function collectSymbols({
     };
   };
 
+  const declarationRangeOf = (sf, node) => {
+    let start = node.getStart();
+    const decorators = node.getDecorators?.() || [];
+    if (decorators.length) {
+      start = decorators[decorators.length - 1].getEnd();
+      const text = sf.getFullText();
+      while (start < text.length && /\s/.test(text[start])) start += 1;
+    }
+    return { start: pointOf(sf, start), end: pointOf(sf, node.getEnd()) };
+  };
+
+  const mergeRange = (left, right) => ({
+    start:
+      left.start[0] < right.start[0] ||
+      (left.start[0] === right.start[0] && left.start[1] <= right.start[1])
+        ? left.start
+        : right.start,
+    end:
+      left.end[0] > right.end[0] ||
+      (left.end[0] === right.end[0] && left.end[1] >= right.end[1])
+        ? left.end
+        : right.end,
+  });
+
   const modifiersOf = (node) => {
     try {
       return (node.getModifiers?.() || []).map((item) => item.getText());
@@ -109,6 +133,7 @@ export function collectSymbols({
     const relative = relOf(filePath);
     const fileId = `file:${relative}`;
     const range = rangeOf(sf, node, opts.nameNode || null);
+    const declarationRange = declarationRangeOf(sf, node);
     const logical = opts.logical;
     const baseId = `ts://${relative}#${logical}`;
     const existing = symbolByLogical.get(baseId);
@@ -120,6 +145,10 @@ export function collectSymbols({
         ];
       }
       existing.declarations.push({ file_id: fileId, range });
+      existing.declaration_range = mergeRange(
+        existing.declaration_range,
+        declarationRange
+      );
       if (opts.exported) existing.exported = true;
       if (opts.isDefault) existing.is_default = true;
       return existing.id;
@@ -133,6 +162,8 @@ export function collectSymbols({
       canonical_fqn: `${stripExtension(relative)}#${logical}`,
       logical_path: logical,
       range,
+      name_range: range,
+      declaration_range: declarationRange,
       scope_id: null,
       exported: !!opts.exported,
       is_default: !!opts.isDefault,
@@ -184,6 +215,20 @@ export function collectSymbols({
       canonical_fqn: stripExtension(relative),
       logical_path: '<module>',
       range: {
+        start: [1, 0],
+        end: [
+          Math.max(1, lineCount(text)),
+          lineCount(text) ? lastLineLength(text) : 0,
+        ],
+      },
+      name_range: {
+        start: [1, 0],
+        end: [
+          Math.max(1, lineCount(text)),
+          lineCount(text) ? lastLineLength(text) : 0,
+        ],
+      },
+      declaration_range: {
         start: [1, 0],
         end: [
           Math.max(1, lineCount(text)),

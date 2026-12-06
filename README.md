@@ -38,6 +38,10 @@ AI:       read map -> compute blast radius -> write apply.py -> test -> fix
   local variable.
 - **Generic edges:** `contains`, `exports`, `imports`, `references`, `aliases`,
   `inherits`, `calls`, `type_ref`.
+- **Self-describing contract:** `manifest.contract` carries field semantics,
+  resolution enums and cross-table invariants; no external schema needed.
+- **Impact-complete:** `impact_files` materializes direct and transitive
+  affected files under one documented definition.
 - **Deterministic:** two exports differ only in `generated_at`.
 - **Portable:** workspace-relative POSIX paths; no host paths, usernames or
   hostnames.
@@ -100,6 +104,8 @@ Writes:
     references.jsonl
     scopes.jsonl
     edges.jsonl
+    file_imports.jsonl
+    impact_files.jsonl
 ```
 
 Options: `--format both|sqlite|jsonl`, `--out DIR`, `--root DIR`,
@@ -109,8 +115,9 @@ The default `.stitcher/map` output writes its own `.gitignore`; a custom
 `--out` directory is left untouched.
 
 The manifest carries a `profile` (for example
-`stitcher.map.typescript.v2`), language-specific `profile_options`, and
-explicit `capabilities` / `unsupported` lists.
+`stitcher.map.typescript.v3`), language-specific `profile_options`, explicit
+`capabilities` / `unsupported` lists, an embedded `contract` (field glossary
+and cross-table invariants), and `workspace_info` (build/test shape).
 
 
 ### Query the map

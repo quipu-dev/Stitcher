@@ -86,6 +86,8 @@ stitcher map export --lang js
     references.jsonl
     scopes.jsonl
     edges.jsonl
+    file_imports.jsonl
+    impact_files.jsonl
 ```
 
 选项：`--format both|sqlite|jsonl`、`--out DIR`、`--root DIR`、
@@ -93,8 +95,9 @@ stitcher map export --lang js
 
 默认的 `.stitcher/map` 输出会自带 `.gitignore`；自定义 `--out` 目录保持原样。
 
-manifest 包含 `profile`（例如 `stitcher.map.typescript.v2`）、语言特有的
-`profile_options`，以及显式的 `capabilities` / `unsupported`。
+manifest 包含 `profile`（例如 `stitcher.map.typescript.v3`）、语言特有的
+`profile_options`、显式的 `capabilities` / `unsupported`，以及内嵌的
+`contract`（字段词汇表与跨表不变量）和 `workspace_info`（构建/测试形态）。
 
 ### 查询地图
 

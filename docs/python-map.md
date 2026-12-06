@@ -3,7 +3,7 @@
 Stitcher 只构建并输出版本化地图。重构的爆炸范围、迁移脚本与验证由 AI（或人）完成。
 
 ```text
-Stitcher：索引 -> stitcher.map.v1 + stitcher.map.python.v2
+Stitcher：索引 -> stitcher.map.v1 + stitcher.map.python.v3
 AI：读地图 -> 计算爆炸范围 -> 写 apply.py -> 测试 -> 修正
 ```
 
@@ -32,6 +32,8 @@ stitcher map export
     edges.jsonl
     edges_unique.jsonl
     scope_bindings.jsonl
+    file_imports.jsonl
+    impact_files.jsonl
 ```
 
 `map export` 选项：
@@ -49,9 +51,18 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
 ```json
 {
   "schema": "stitcher.map.v1",
-  "profile": "stitcher.map.python.v2",
+  "profile": "stitcher.map.python.v3",
   "language": "python",
   "workspace": ".",
+  "workspace_info": {
+    "package_manager": "uv",
+    "build_backend": "hatchling.build",
+    "language_version": ">=3.12",
+    "test_framework": "pytest",
+    "config_files": ["pyproject.toml", "uv.lock"],
+    "entrypoints": ["demo: demo.cli:main"],
+    "detection": "declared"
+  },
   "git": {"commit": "abc1234", "dirty": false},
   "generated_at": "2026-12-06T21:00:00+08:00",
   "tool_version": "0.4.0",
@@ -65,7 +76,8 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
   ],
   "counts": {
     "files": 0, "symbols": 0, "references": 0, "scopes": 0,
-    "edges": 0, "edges_unique": 0, "scope_bindings": 0
+    "edges": 0, "edges_unique": 0, "scope_bindings": 0,
+    "file_imports": 0, "impact_files": 0
   },
   "index": "index.sqlite",
   "exports": {
@@ -75,7 +87,9 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
     "scopes": "exports/scopes.jsonl",
     "edges": "exports/edges.jsonl",
     "edges_unique": "exports/edges_unique.jsonl",
-    "scope_bindings": "exports/scope_bindings.jsonl"
+    "scope_bindings": "exports/scope_bindings.jsonl",
+    "file_imports": "exports/file_imports.jsonl",
+    "impact_files": "exports/impact_files.jsonl"
   },
   "exports_meta": {
     "files": {
@@ -85,9 +99,24 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
       "sha256": "..."
     }
   },
+  "contract": {
+    "version": "stitcher.map.contract.1",
+    "fields": {
+      "symbols.name_range": {"description": "标识符 token 的范围，不是声明体范围"},
+      "symbols.declaration_range": {"description": "声明从首 token 到声明体结束的排他范围"},
+      "references.resolution": {"enum": {"internal": "...", "external": "..."}}
+    },
+    "invariants": [
+      "references 是站点级：一处源码位置一行",
+      "edges 与 references 不能相加",
+      "impact_files 仅由 references 与 file_imports 推导"
+    ]
+  },
   "profile_options": {}
 }
 ```
+
+`contract` 内嵌字段词汇表与跨表不变量，消费方无需仓库文档即可解释字段语义；`workspace_info` 记录构建/测试形态，检测不到的字段为 `null`，`detection` 为 `declared` / `inferred` / `unknown`。
 
 同一输入两次导出的 JSONL 与 manifest 除 `generated_at` 外字节级一致。
 
@@ -144,6 +173,8 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
   "canonical_fqn": "pkg.mod.OldHelper",
   "logical_path": "OldHelper",
   "range": {"start": [12, 6], "end": [12, 15]},
+  "name_range": {"start": [12, 6], "end": [12, 15]},
+  "declaration_range": {"start": [12, 0], "end": [20, 18]},
   "scope_id": "scope:src/pkg/mod.py:module",
   "exported": true,
   "is_type_only": false,
@@ -160,7 +191,9 @@ stitcher map export --format both|sqlite|jsonl --out DIR --root PROJECT_ROOT
 - `@property` 记为 `kind="method"` 且 `is_property=true`；
 - `@overload` 合并为一个逻辑符号；全部重载位置放在
   `declarations: [{file_id, range}]`，实现体仍保留在 `range`；
-- `range` 指向定义名本身，可直接用于文本替换。
+- `name_range` 指向定义名本身，可直接用于文本替换；
+- `declaration_range` 指向完整声明（首 token 到声明体结束），用于判断声明边界；
+- `range` 是 `name_range` 的兼容别名，已标记 deprecated。
 
 ## 6. scopes
 
@@ -280,6 +313,16 @@ module scope 的 range 覆盖整个文件内容，不再是占位 `(0,0)`。装�
 - `edges_unique` 按 `(source,target,kind)` 去重，适合 fan-in/fan-out、循环依赖与影响面。
 - 两条边流都排序稳定；`edges_unique` 保留该拓扑第一次出现的 range。
 
+### 影响面：file_imports 与 impact_files
+
+`impact_files.jsonl`（SQLite 同名表）把“改这个符号会影响哪些文件”固化成一个确定口径：
+
+- `distance = 1`：该文件含有一条 `references`，指向目标符号且 `resolution = internal`；
+- `distance > 1`：从这些文件出发，沿 `file_imports` 反向传递（A 导入 B，B 受影响则 A 距离加一）；
+- `via` 为 `reference` 或 `import`。
+
+`file_imports.jsonl` 是 `edges_unique` 中 `imports` / `reexports` 的文件级投影，字段为 `source_file_id`、`target_file_id`、`kind`。影响面只使用这两张表，不要再用 `edges` 计数相加；结果是保守上界，不承诺符号级数据流精度。
+
 ## 9. scope_bindings
 
 `exports/scope_bindings.jsonl`（以及 SQLite 同名表）逐行给出“作用域内名字 -> 目标”：
@@ -315,6 +358,12 @@ SELECT r.source_file_id, r.start_line, r.start_col, r.local_name
 FROM "references" AS r
 WHERE r.target_id = 'py://src/pkg/mod.py#OldHelper'
   AND r.resolution = 'internal';
+
+-- 修改符号的受影响文件（直接 + 传递）
+SELECT file_id, distance, via
+FROM impact_files
+WHERE symbol_id = 'py://src/pkg/mod.py#OldHelper'
+ORDER BY distance, file_id;
 
 -- 唯一拓扑的 fan-in（不要直接用 edges）
 SELECT source, count(*) AS fan_in
@@ -354,7 +403,7 @@ with open(".stitcher/map/exports/references.jsonl", encoding="utf-8") as f:
 ```text
 1. stitcher index build
 2. stitcher map export
-3. 读 manifest.json，确认 profile = stitcher.map.python.v2
+3. 读 manifest.json，确认 profile = stitcher.map.python.v3
 4. 用 SQL / networkx / 任意脚本计算爆炸范围
 5. 读源码 range
 6. 自己写 apply.py（文本替换 / libcst / 任意方式）

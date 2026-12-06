@@ -20,6 +20,15 @@ from stitcher.analysis.map import (
     TYPESCRIPT_PROFILE,
     safe_relative_path,
 )
+from stitcher.analysis.map.derived import (
+    build_file_imports,
+    build_impact_files,
+)
+from stitcher.analysis.map.models import (
+    TYPESCRIPT_RESOLUTIONS,
+    build_contract,
+)
+from stitcher.analysis.map.workspace_info import detect_workspace_info
 
 TS_CAPABILITIES = [
     "references",
@@ -77,7 +86,11 @@ CREATE TABLE symbols (
     is_ambient INTEGER NOT NULL,
     is_declared INTEGER NOT NULL,
     is_optional INTEGER NOT NULL,
-    declarations_json TEXT
+    declarations_json TEXT,
+    declaration_start_line INTEGER NOT NULL,
+    declaration_start_col INTEGER NOT NULL,
+    declaration_end_line INTEGER NOT NULL,
+    declaration_end_col INTEGER NOT NULL
 );
 
 CREATE TABLE scopes (
@@ -155,6 +168,21 @@ CREATE TABLE edges (
     end_col INTEGER NOT NULL
 );
 
+CREATE TABLE file_imports (
+    source_file_id TEXT NOT NULL,
+    target_file_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    PRIMARY KEY (source_file_id, target_file_id)
+);
+
+CREATE TABLE impact_files (
+    symbol_id TEXT NOT NULL,
+    file_id TEXT NOT NULL,
+    distance INTEGER NOT NULL,
+    via TEXT NOT NULL,
+    PRIMARY KEY (symbol_id, file_id)
+);
+
 CREATE INDEX idx_ts_files_path ON files(path);
 CREATE INDEX idx_ts_symbols_file ON symbols(file_id);
 CREATE INDEX idx_ts_symbols_fqn ON symbols(canonical_fqn);
@@ -166,6 +194,8 @@ CREATE INDEX idx_ts_refs_source ON "references"(source_file_id);
 CREATE INDEX idx_ts_edges_source ON edges(source);
 CREATE INDEX idx_ts_edges_target ON edges(target);
 CREATE INDEX idx_ts_edges_kind ON edges(kind);
+CREATE INDEX idx_ts_impact_symbol ON impact_files(symbol_id);
+CREATE INDEX idx_ts_imports_target ON file_imports(target_file_id);
 """
 
 
@@ -204,6 +234,8 @@ def _validate_rows(rows: Dict[str, List[Dict[str, Any]]]) -> None:
             raise MapError("symbol row is missing id")
         if not row.get("range"):
             raise MapError(f"symbol {row.get('id')} is missing range")
+        row.setdefault("name_range", row["range"])
+        row.setdefault("declaration_range", row["range"])
 
     for row in rows["scopes"]:
         if row.get("id_kind") not in {"named", "anonymous"}:
@@ -227,9 +259,7 @@ def _validate_rows(rows: Dict[str, List[Dict[str, Any]]]) -> None:
             )
 
 
-def _write_sqlite(
-    path: Path, rows: Dict[str, List[Dict[str, Any]]]
-) -> None:
+def _write_sqlite(path: Path, rows: Dict[str, List[Dict[str, Any]]]) -> None:
     if path.exists():
         path.unlink()
     conn = sqlite3.connect(str(path))
@@ -258,7 +288,8 @@ def _write_sqlite(
         conn.executemany(
             """
             INSERT INTO symbols VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?
             )
             """,
             [
@@ -282,6 +313,10 @@ def _write_sqlite(
                     int(bool(row.get("is_declared"))),
                     int(bool(row.get("is_optional"))),
                     json.dumps(row.get("declarations") or [], sort_keys=True),
+                    row["declaration_range"]["start"][0],
+                    row["declaration_range"]["start"][1],
+                    row["declaration_range"]["end"][0],
+                    row["declaration_range"]["end"][1],
                 )
                 for row in rows["symbols"]
             ],
@@ -314,8 +349,7 @@ def _write_sqlite(
                     (scope["id"], name, target if isinstance(target, str) else None)
                 )
         conn.executemany(
-            "INSERT INTO scope_bindings (scope_id, name, target_id) "
-            "VALUES (?, ?, ?)",
+            "INSERT INTO scope_bindings (scope_id, name, target_id) VALUES (?, ?, ?)",
             binding_rows,
         )
         conn.executemany(
@@ -335,10 +369,18 @@ def _write_sqlite(
                     row.get("scope_id"),
                     row.get("source_symbol_id"),
                     row.get("module_specifier"),
-                    (row.get("module_specifier_range") or {}).get("start", [None, None])[0],
-                    (row.get("module_specifier_range") or {}).get("start", [None, None])[1],
-                    (row.get("module_specifier_range") or {}).get("end", [None, None])[0],
-                    (row.get("module_specifier_range") or {}).get("end", [None, None])[1],
+                    (row.get("module_specifier_range") or {}).get(
+                        "start", [None, None]
+                    )[0],
+                    (row.get("module_specifier_range") or {}).get(
+                        "start", [None, None]
+                    )[1],
+                    (row.get("module_specifier_range") or {}).get("end", [None, None])[
+                        0
+                    ],
+                    (row.get("module_specifier_range") or {}).get("end", [None, None])[
+                        1
+                    ],
                     row.get("imported_name"),
                     row.get("local_name"),
                     row.get("import_kind"),
@@ -369,10 +411,18 @@ def _write_sqlite(
                     row["resolution"],
                     row.get("scope_id"),
                     row.get("module_specifier"),
-                    (row.get("module_specifier_range") or {}).get("start", [None, None])[0],
-                    (row.get("module_specifier_range") or {}).get("start", [None, None])[1],
-                    (row.get("module_specifier_range") or {}).get("end", [None, None])[0],
-                    (row.get("module_specifier_range") or {}).get("end", [None, None])[1],
+                    (row.get("module_specifier_range") or {}).get(
+                        "start", [None, None]
+                    )[0],
+                    (row.get("module_specifier_range") or {}).get(
+                        "start", [None, None]
+                    )[1],
+                    (row.get("module_specifier_range") or {}).get("end", [None, None])[
+                        0
+                    ],
+                    (row.get("module_specifier_range") or {}).get("end", [None, None])[
+                        1
+                    ],
                     row.get("imported_name"),
                     row.get("local_name"),
                     int(bool(row.get("is_type_only"))),
@@ -384,6 +434,27 @@ def _write_sqlite(
                     row["range"]["end"][1],
                 )
                 for row in rows["edges"]
+            ],
+        )
+        conn.executemany(
+            "INSERT INTO file_imports (source_file_id, target_file_id, kind) "
+            "VALUES (?, ?, ?)",
+            [
+                (row["source_file_id"], row["target_file_id"], row["kind"])
+                for row in rows.get("file_imports", [])
+            ],
+        )
+        conn.executemany(
+            "INSERT INTO impact_files (symbol_id, file_id, distance, via) "
+            "VALUES (?, ?, ?, ?)",
+            [
+                (
+                    row["symbol_id"],
+                    row["file_id"],
+                    int(row["distance"]),
+                    row["via"],
+                )
+                for row in rows.get("impact_files", [])
             ],
         )
         conn.commit()
@@ -413,19 +484,32 @@ def write_typescript_map(
         profile_options = meta.get("profile_options") or {}
         language = meta.get("language") or "typescript"
 
+    file_imports = build_file_imports(rows["symbols"], rows["edges"])
+    impact_files = build_impact_files(rows["symbols"], rows["references"], file_imports)
+
     envelope_kwargs: Dict[str, Any] = {
         "profile": TYPESCRIPT_PROFILE,
         "language": language,
         "capabilities": TS_CAPABILITIES,
         "unsupported": TS_UNSUPPORTED,
         "profile_options": profile_options,
+        "contract": build_contract(TYPESCRIPT_RESOLUTIONS),
+        "workspace_info": detect_workspace_info(root, language),
     }
     if generated_at is not None:
         envelope_kwargs["generated_at"] = generated_at
     envelope = MapEnvelope(**envelope_kwargs)
 
     writer = MapWriter(root, envelope, _write_sqlite)
-    return writer.write(out_dir, output_format, rows)
+    return writer.write(
+        out_dir,
+        output_format,
+        rows,
+        extra_exports={
+            "file_imports": file_imports,
+            "impact_files": impact_files,
+        },
+    )
 
 
 __all__ = [

@@ -19,3 +19,4 @@
 | [ADR-013](ADR-013-remove-legacy-refactor-paths.md) | 删除 legacy 重构路径 | Accepted |
 | [ADR-014](ADR-014-typescript-map-v2-contract.md) | TypeScript 地图 v2 契约 | Accepted |
 | [ADR-015](ADR-015-python-map-v2-contract.md) | Python 地图 v2 契约 | Accepted |
+| [ADR-016](ADR-016-map-self-description.md) | 地图自描述、影响面与范围语义 | Accepted |

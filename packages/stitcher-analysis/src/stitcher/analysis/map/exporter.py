@@ -26,13 +26,17 @@ from stitcher.index.db import DatabaseManager
 from stitcher.spec.version import TOOL_VERSION
 
 from ..status.snapshot import is_test_path
+from .derived import build_file_imports, build_impact_files
 from .models import (
     PYTHON_PROFILE,
+    PYTHON_RESOLUTIONS,
     MapManifest,
+    build_contract,
     make_range,
     now_iso,
     safe_relative_path,
 )
+from .workspace_info import detect_workspace_info
 from .writer import MapEnvelope, MapWriter
 
 ASSET_SUFFIXES = {
@@ -107,7 +111,11 @@ CREATE TABLE symbols (
     is_property INTEGER NOT NULL,
     alias_target_id TEXT,
     alias_target_fqn TEXT,
-    declarations_json TEXT
+    declarations_json TEXT,
+    declaration_start_line INTEGER NOT NULL,
+    declaration_start_col INTEGER NOT NULL,
+    declaration_end_line INTEGER NOT NULL,
+    declaration_end_col INTEGER NOT NULL
 );
 
 CREATE TABLE scopes (
@@ -195,6 +203,21 @@ CREATE TABLE edges_unique (
     end_col INTEGER NOT NULL
 );
 
+CREATE TABLE file_imports (
+    source_file_id TEXT NOT NULL,
+    target_file_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    PRIMARY KEY (source_file_id, target_file_id)
+);
+
+CREATE TABLE impact_files (
+    symbol_id TEXT NOT NULL,
+    file_id TEXT NOT NULL,
+    distance INTEGER NOT NULL,
+    via TEXT NOT NULL,
+    PRIMARY KEY (symbol_id, file_id)
+);
+
 CREATE INDEX idx_map_files_path ON files(path);
 CREATE INDEX idx_map_symbols_file ON symbols(file_id);
 CREATE INDEX idx_map_symbols_fqn ON symbols(canonical_fqn);
@@ -205,7 +228,30 @@ CREATE INDEX idx_map_refs_source ON "references"(source_file_id);
 CREATE INDEX idx_map_edges_source ON edges(source);
 CREATE INDEX idx_map_edges_target ON edges(target);
 CREATE INDEX idx_map_edges_kind ON edges(kind);
+CREATE INDEX idx_map_impact_symbol ON impact_files(symbol_id);
+CREATE INDEX idx_map_imports_target ON file_imports(target_file_id);
 """
+
+
+def _range_contains(outer: Dict[str, List[int]], inner: Dict[str, List[int]]) -> bool:
+    return tuple(outer["start"]) <= tuple(inner["start"]) and tuple(
+        inner["end"]
+    ) <= tuple(outer["end"])
+
+
+def _declaration_index(
+    scopes: Iterable[Dict[str, Any]],
+) -> tuple[Dict[tuple, Dict[str, List[int]]], Dict[str, Dict[str, List[int]]]]:
+    by_key: Dict[tuple, Dict[str, List[int]]] = {}
+    modules: Dict[str, Dict[str, List[int]]] = {}
+    for scope in scopes:
+        rng = scope["range"]
+        if scope["kind"] == "module":
+            modules[scope["file_id"]] = rng
+        elif scope.get("logical_path"):
+            by_key.setdefault((scope["file_id"], scope["logical_path"]), rng)
+    return by_key, modules
+
 
 def _is_asset_spec(value: Optional[str]) -> bool:
     if not value:
@@ -321,9 +367,7 @@ class MapExporter:
 
     def _line_count(self, rel_path: str) -> int:
         try:
-            text = (self.root / rel_path).read_text(
-                encoding="utf-8", errors="ignore"
-            )
+            text = (self.root / rel_path).read_text(encoding="utf-8", errors="ignore")
         except OSError:
             return 0
         return len(text.splitlines())
@@ -359,7 +403,11 @@ class MapExporter:
             }
 
     def _iter_symbol_rows(
-        self, conn: sqlite3.Connection, py_paths: Set[str]
+        self,
+        conn: sqlite3.Connection,
+        py_paths: Set[str],
+        declarations: Dict[tuple, Dict[str, List[int]]],
+        module_declarations: Dict[str, Dict[str, List[int]]],
     ) -> Iterator[Dict[str, Any]]:
         rows = conn.execute(
             """
@@ -373,19 +421,31 @@ class MapExporter:
             path = row["file_path"]
             if path not in py_paths:
                 continue
+            file_id = self._file_id(path)
+            name_range = make_range(
+                row["lineno"],
+                row["col_offset"],
+                row["end_lineno"],
+                row["end_col_offset"],
+            )
+            if row["kind"] == "module":
+                declaration = module_declarations.get(file_id, name_range)
+            else:
+                declaration = declarations.get(
+                    (file_id, row["logical_path"]), name_range
+                )
+                if not _range_contains(declaration, name_range):
+                    declaration = name_range
             yield {
                 "id": row["id"],
-                "file_id": self._file_id(path),
+                "file_id": file_id,
                 "name": row["name"],
                 "kind": row["kind"],
                 "canonical_fqn": row["canonical_fqn"],
                 "logical_path": row["logical_path"],
-                "range": make_range(
-                    row["lineno"],
-                    row["col_offset"],
-                    row["end_lineno"],
-                    row["end_col_offset"],
-                ),
+                "range": name_range,
+                "name_range": name_range,
+                "declaration_range": declaration,
                 "scope_id": row["scope_id"],
                 "exported": bool(row["exported"]),
                 "is_type_only": bool(row["is_type_only"]),
@@ -409,9 +469,7 @@ class MapExporter:
             ORDER BY b.scope_id, b.lineno, b.col_offset, b.id
             """
         ):
-            bindings.setdefault(row["scope_id"], {})[row["name"]] = row[
-                "target_id"
-            ]
+            bindings.setdefault(row["scope_id"], {})[row["name"]] = row["target_id"]
 
         rows = conn.execute(
             """
@@ -751,6 +809,8 @@ class MapExporter:
         bindings: List[Dict[str, Any]],
         references: List[Dict[str, Any]],
         edges: List[Dict[str, Any]],
+        file_imports: List[Dict[str, Any]],
+        impact_files: List[Dict[str, Any]],
     ) -> None:
         if path.exists():
             path.unlink()
@@ -781,7 +841,8 @@ class MapExporter:
             conn.executemany(
                 """
                 INSERT INTO symbols VALUES (
-                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                    ?, ?, ?, ?
                 )
                 """,
                 [
@@ -805,6 +866,10 @@ class MapExporter:
                         json.dumps(row["declarations"], sort_keys=True)
                         if row.get("declarations")
                         else None,
+                        row["declaration_range"]["start"][0],
+                        row["declaration_range"]["start"][1],
+                        row["declaration_range"]["end"][0],
+                        row["declaration_range"]["end"][1],
                     )
                     for row in symbols
                 ],
@@ -951,6 +1016,37 @@ class MapExporter:
                     for row in unique_rows
                 ],
             )
+            conn.executemany(
+                """
+                INSERT INTO file_imports (
+                    source_file_id, target_file_id, kind
+                ) VALUES (?, ?, ?)
+                """,
+                [
+                    (
+                        row["source_file_id"],
+                        row["target_file_id"],
+                        row["kind"],
+                    )
+                    for row in file_imports
+                ],
+            )
+            conn.executemany(
+                """
+                INSERT INTO impact_files (
+                    symbol_id, file_id, distance, via
+                ) VALUES (?, ?, ?, ?)
+                """,
+                [
+                    (
+                        row["symbol_id"],
+                        row["file_id"],
+                        int(row["distance"]),
+                        row["via"],
+                    )
+                    for row in impact_files
+                ],
+            )
             conn.commit()
         finally:
             conn.close()
@@ -966,8 +1062,13 @@ class MapExporter:
             for row in files:
                 if row["module_fqn"]:
                     self.internal_packages.add(row["module_fqn"].split(".")[0])
-            symbols = list(self._iter_symbol_rows(conn, py_paths))
             scopes = list(self._iter_scope_rows(conn, py_paths))
+            declarations, module_declarations = _declaration_index(scopes)
+            symbols = list(
+                self._iter_symbol_rows(
+                    conn, py_paths, declarations, module_declarations
+                )
+            )
             bindings = list(self._iter_binding_rows(conn, py_paths))
             symbol_fqns = {
                 row["canonical_fqn"]
@@ -979,9 +1080,7 @@ class MapExporter:
                 for row in symbols
                 if row["kind"] == "alias" and row["canonical_fqn"] is not None
             }
-            module_fqns = {
-                row["module_fqn"] for row in files if row["module_fqn"]
-            }
+            module_fqns = {row["module_fqn"] for row in files if row["module_fqn"]}
             references = list(
                 self._iter_reference_rows(
                     conn, py_paths, symbol_fqns, module_fqns, alias_fqns
@@ -998,6 +1097,9 @@ class MapExporter:
             seen_topology.add(key)
             edges_unique.append(edge)
 
+        file_imports = build_file_imports(symbols, edges_unique)
+        impact_files = build_impact_files(symbols, references, file_imports)
+
         records = {
             "files": files,
             "symbols": symbols,
@@ -1008,11 +1110,11 @@ class MapExporter:
         extra_exports = {
             "edges_unique": edges_unique,
             "scope_bindings": bindings,
+            "file_imports": file_imports,
+            "impact_files": impact_files,
         }
 
-        def sqlite_writer(
-            path: Path, rows: Dict[str, List[Dict[str, Any]]]
-        ) -> None:
+        def sqlite_writer(path: Path, rows: Dict[str, List[Dict[str, Any]]]) -> None:
             self._write_sqlite(
                 path,
                 rows["files"],
@@ -1021,6 +1123,8 @@ class MapExporter:
                 bindings,
                 rows["references"],
                 rows["edges"],
+                rows["file_imports"],
+                rows["impact_files"],
             )
 
         envelope = MapEnvelope(
@@ -1030,6 +1134,8 @@ class MapExporter:
             unsupported=UNSUPPORTED,
             tool_version=self.tool_version,
             generated_at=self.generated_at,
+            contract=build_contract(PYTHON_RESOLUTIONS),
+            workspace_info=detect_workspace_info(self.root, "python"),
         )
         return MapWriter(self.root, envelope, sqlite_writer).write(
             out_dir,
