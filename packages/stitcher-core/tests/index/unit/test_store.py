@@ -142,3 +142,131 @@ def test_linker_tie_break_is_deterministic(store):
 
     refs = store.get_references_by_file(source)
     assert refs[0].target_id == "py://a.py"
+
+
+def test_linker_uses_source_package_context_for_ambiguous_modules(store):
+    a_file, _ = store.sync_file("packages/a/src/pkg/__init__.py", "ha", 1, 1)
+    b_file, _ = store.sync_file("packages/b/src/pkg/__init__.py", "hb", 1, 1)
+    consumer, _ = store.sync_file("packages/a/tests/test_consumer.py", "hc", 1, 1)
+
+    def module_symbol(suri: str, file_id: int) -> SymbolRecord:
+        return SymbolRecord(
+            id=suri,
+            name="pkg",
+            kind="module",
+            lineno=1,
+            col_offset=0,
+            end_lineno=1,
+            end_col_offset=0,
+            canonical_fqn="pkg",
+            file_id=file_id,
+        )
+
+    store.update_analysis(
+        a_file, [module_symbol("py://packages/a/src/pkg/__init__.py", a_file)], []
+    )
+    store.update_analysis(
+        b_file, [module_symbol("py://packages/b/src/pkg/__init__.py", b_file)], []
+    )
+    store.update_analysis(
+        consumer,
+        [],
+        [
+            ReferenceRecord(
+                kind="import_path",
+                target_fqn="pkg",
+                lineno=1,
+                col_offset=0,
+                end_lineno=1,
+                end_col_offset=3,
+            )
+        ],
+    )
+
+    store.resolve_missing_links()
+
+    refs = store.get_references_by_file(consumer)
+    assert refs[0].target_id == "py://packages/a/src/pkg/__init__.py"
+
+
+def test_linker_follows_aliases_and_alias_members(store):
+    core_file, _ = store.sync_file("src/pkg/core.py", "hc", 1, 1)
+    init_file, _ = store.sync_file("src/pkg/__init__.py", "hi", 1, 1)
+    consumer, _ = store.sync_file("src/pkg/consumer.py", "hu", 1, 1)
+
+    def symbol(suri, name, kind, fqn, file_id, **kwargs):
+        return SymbolRecord(
+            id=suri,
+            name=name,
+            kind=kind,
+            lineno=1,
+            col_offset=0,
+            end_lineno=1,
+            end_col_offset=1,
+            canonical_fqn=fqn,
+            file_id=file_id,
+            **kwargs,
+        )
+
+    store.update_analysis(
+        core_file,
+        [
+            symbol(
+                "py://src/pkg/core.py#Port",
+                "Port",
+                "class",
+                "pkg.core.Port",
+                core_file,
+            ),
+            symbol(
+                "py://src/pkg/core.py#Port.Input",
+                "Input",
+                "method",
+                "pkg.core.Port.Input",
+                core_file,
+            ),
+        ],
+        [],
+    )
+    store.update_analysis(
+        init_file,
+        [
+            symbol(
+                "py://src/pkg/__init__.py#Port",
+                "Port",
+                "alias",
+                "pkg.Port",
+                init_file,
+                alias_target_fqn="pkg.core.Port",
+            )
+        ],
+        [],
+    )
+    store.update_analysis(
+        consumer,
+        [],
+        [
+            ReferenceRecord(
+                kind="symbol",
+                target_fqn="pkg.Port",
+                lineno=1,
+                col_offset=0,
+                end_lineno=1,
+                end_col_offset=4,
+            ),
+            ReferenceRecord(
+                kind="symbol",
+                target_fqn="pkg.Port.Input",
+                lineno=2,
+                col_offset=0,
+                end_lineno=2,
+                end_col_offset=10,
+            ),
+        ],
+    )
+
+    store.resolve_missing_links()
+
+    refs = {ref.target_fqn: ref for ref in store.get_references_by_file(consumer)}
+    assert refs["pkg.Port"].target_id == "py://src/pkg/core.py#Port"
+    assert refs["pkg.Port.Input"].target_id == "py://src/pkg/core.py#Port.Input"

@@ -43,6 +43,8 @@ class _Binding:
     local_name: Optional[str] = None
     is_type_only: bool = False
     is_relative: bool = False
+    module_specifier_raw: Optional[str] = None
+    relative_level: int = 0
     kind: str = "assignment"
 
 
@@ -219,6 +221,8 @@ class UsageScanVisitor(cst.CSTVisitor):
             local_name=root.local_name or parts[0],
             is_type_only=root.is_type_only,
             is_relative=root.is_relative,
+            module_specifier_raw=root.module_specifier_raw,
+            relative_level=root.relative_level,
             kind=root.kind,
         )
 
@@ -233,6 +237,8 @@ class UsageScanVisitor(cst.CSTVisitor):
         imported_name: Optional[str] = None,
         is_type_only: bool = False,
         is_relative: bool = False,
+        module_specifier_raw: Optional[str] = None,
+        relative_level: int = 0,
     ) -> None:
         binding = _Binding(
             target_fqn=target_fqn,
@@ -241,6 +247,8 @@ class UsageScanVisitor(cst.CSTVisitor):
             local_name=name,
             is_type_only=is_type_only,
             is_relative=is_relative,
+            module_specifier_raw=module_specifier_raw,
+            relative_level=relative_level,
             kind=kind,
         )
         existing = scope.bindings.get(name)
@@ -270,7 +278,6 @@ class UsageScanVisitor(cst.CSTVisitor):
         ref_type: ReferenceType,
         binding: Optional[_Binding] = None,
         edge_kind: str = "references",
-        expand_prefixes: bool = True,
     ):
         """Internal helper to capture metadata and register a usage location."""
         lineno, col, end_lineno, end_col = self._pos(node)
@@ -292,16 +299,14 @@ class UsageScanVisitor(cst.CSTVisitor):
             local_name=binding.local_name if binding else None,
             is_type_only=is_type_only,
             is_relative=bool(binding and binding.is_relative),
+            module_specifier_raw=(
+                binding.module_specifier_raw if binding else None
+            ),
+            relative_level=binding.relative_level if binding else 0,
             edge_kind=edge_kind,
             scope_id=self._scope.id,
         )
         self.registry.register(fqn, loc)
-        # Also register against prefixes for namespace refactoring
-        if ref_type == ReferenceType.IMPORT_PATH and expand_prefixes:
-            parts = fqn.split(".")
-            for i in range(1, len(parts)):
-                prefix_fqn = ".".join(parts[:i])
-                self.registry.register(prefix_fqn, loc)
 
     # -- scope visitors ----------------------------------------------------
 
@@ -341,7 +346,6 @@ class UsageScanVisitor(cst.CSTVisitor):
                     ReferenceType.SYMBOL,
                     binding=root,
                     edge_kind="inherits",
-                    expand_prefixes=False,
                 )
         self._push_scope("class", name, node)
         return True
@@ -473,7 +477,6 @@ class UsageScanVisitor(cst.CSTVisitor):
                 ReferenceType.SYMBOL,
                 binding=binding,
                 edge_kind=edge_kind,
-                expand_prefixes=False,
             )
 
     def visit_Import(self, node: cst.Import) -> Optional[bool]:
@@ -499,6 +502,8 @@ class UsageScanVisitor(cst.CSTVisitor):
                 binding=_Binding(
                     target_fqn=absolute_module,
                     module_specifier=absolute_module,
+                    module_specifier_raw=absolute_module,
+                    relative_level=0,
                     imported_name=None,
                     local_name=local_name,
                     kind="import",
@@ -514,6 +519,8 @@ class UsageScanVisitor(cst.CSTVisitor):
                 module_specifier=absolute_module,
                 imported_name=None,
                 is_type_only=self._type_checking_depth > 0,
+                module_specifier_raw=absolute_module,
+                relative_level=0,
             )
             self.active_symbols[local_name] = target_fqn
 
@@ -531,7 +538,10 @@ class UsageScanVisitor(cst.CSTVisitor):
             pass
 
         if absolute_module:
-            is_relative = len(node.relative) > 0
+            relative_level = len(node.relative)
+            is_relative = relative_level > 0
+            module_text = get_full_name_for_node(node.module) if node.module else ""
+            module_specifier_raw = ("." * relative_level) + (module_text or "")
             if node.module:
                 self._register_node(
                     node.module,
@@ -540,13 +550,14 @@ class UsageScanVisitor(cst.CSTVisitor):
                     binding=_Binding(
                         target_fqn=absolute_module,
                         module_specifier=absolute_module,
+                        module_specifier_raw=module_specifier_raw,
+                        relative_level=relative_level,
                         imported_name=None,
                         local_name=None,
                         is_relative=is_relative,
                         kind="import",
                     ),
                     edge_kind="imports",
-                    expand_prefixes=not is_relative,
                 )
 
             # Handle "from x import *"
@@ -575,6 +586,8 @@ class UsageScanVisitor(cst.CSTVisitor):
                 binding = _Binding(
                     target_fqn=full_fqn,
                     module_specifier=absolute_module,
+                    module_specifier_raw=module_specifier_raw,
+                    relative_level=relative_level,
                     imported_name=imported_name,
                     local_name=local_name,
                     is_type_only=self._type_checking_depth > 0,
@@ -587,7 +600,6 @@ class UsageScanVisitor(cst.CSTVisitor):
                     ReferenceType.SYMBOL,
                     binding=binding,
                     edge_kind="imports",
-                    expand_prefixes=False,
                 )
                 self._bind(
                     self._scope,
@@ -599,6 +611,8 @@ class UsageScanVisitor(cst.CSTVisitor):
                     imported_name=imported_name,
                     is_type_only=self._type_checking_depth > 0,
                     is_relative=is_relative,
+                    module_specifier_raw=module_specifier_raw,
+                    relative_level=relative_level,
                 )
                 self.active_symbols[local_name] = full_fqn
 
@@ -618,7 +632,6 @@ class UsageScanVisitor(cst.CSTVisitor):
                 ReferenceType.SYMBOL,
                 binding=binding,
                 edge_kind=edge_kind,
-                expand_prefixes=False,
             )
         return True
 
@@ -634,6 +647,5 @@ class UsageScanVisitor(cst.CSTVisitor):
                 ReferenceType.SYMBOL,
                 binding=binding,
                 edge_kind="calls",
-                expand_prefixes=False,
             )
         return True

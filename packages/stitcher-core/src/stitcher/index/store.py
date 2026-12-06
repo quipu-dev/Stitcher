@@ -1,3 +1,4 @@
+import json
 from typing import Optional, List, Tuple
 from .db import DatabaseManager
 from .linker import Linker
@@ -9,6 +10,13 @@ from stitcher.spec.index import (
     ScopeBindingRecord,
     DependencyEdge,
 )
+
+
+def _symbol_from_row(row) -> SymbolRecord:
+    data = dict(row)
+    raw = data.pop("declarations_json", None)
+    data["declarations"] = json.loads(raw) if raw else None
+    return SymbolRecord(**data)
 
 
 class IndexStore:
@@ -140,9 +148,10 @@ class IndexStore:
                     INSERT INTO symbols (
                         id, file_id, name, logical_path, kind,
                         canonical_fqn, alias_target_fqn, alias_target_id,
-                        scope_id, exported, is_type_only,
+                        scope_id, exported, is_type_only, is_property,
+                        declarations_json,
                         lineno, col_offset, end_lineno, end_col_offset
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     [
                         (
@@ -157,6 +166,10 @@ class IndexStore:
                             s.scope_id,
                             int(s.exported),
                             int(s.is_type_only),
+                            int(s.is_property),
+                            json.dumps(s.declarations, sort_keys=True)
+                            if s.declarations
+                            else None,
                             s.lineno,
                             s.col_offset,
                             s.end_lineno,
@@ -199,10 +212,11 @@ class IndexStore:
                     """
                     INSERT INTO 'references' (
                         source_file_id, target_fqn, target_id, kind, edge_kind,
-                        scope_id, module_specifier, imported_name, local_name,
+                        scope_id, module_specifier, module_specifier_raw,
+                        relative_level, imported_name, local_name,
                         is_type_only, is_relative, resolution,
                         lineno, col_offset, end_lineno, end_col_offset
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     [
                         (
@@ -213,6 +227,8 @@ class IndexStore:
                             r.edge_kind,
                             r.scope_id,
                             r.module_specifier,
+                            r.module_specifier_raw,
+                            int(r.relative_level or 0),
                             r.imported_name,
                             r.local_name,
                             int(r.is_type_only),
@@ -237,7 +253,7 @@ class IndexStore:
             rows = conn.execute(
                 "SELECT * FROM symbols WHERE file_id = ?", (file_id,)
             ).fetchall()
-            return [SymbolRecord(**dict(row)) for row in rows]
+            return [_symbol_from_row(row) for row in rows]
 
     def get_symbols_by_file_path(self, file_path: str) -> List[SymbolRecord]:
         with self.db.get_connection() as conn:
@@ -250,7 +266,7 @@ class IndexStore:
                 """,
                 (file_path,),
             ).fetchall()
-            return [SymbolRecord(**dict(row)) for row in rows]
+            return [_symbol_from_row(row) for row in rows]
 
     def get_references_by_file(self, file_id: int) -> List[ReferenceRecord]:
         with self.db.get_connection() as conn:
@@ -325,8 +341,8 @@ class IndexStore:
             ).fetchone()
             if row:
                 return (
-                    SymbolRecord(
-                        **{k: v for k, v in dict(row).items() if k != "file_path"}
+                    _symbol_from_row(
+                        {k: v for k, v in dict(row).items() if k != "file_path"}
                     ),
                     row["file_path"],
                 )

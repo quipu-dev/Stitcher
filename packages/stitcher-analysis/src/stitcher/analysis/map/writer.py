@@ -108,6 +108,7 @@ class MapWriter:
         out_dir: Path,
         output_format: str,
         rows: Dict[str, Sequence[Dict[str, Any]]],
+        extra_exports: Optional[Dict[str, Sequence[Dict[str, Any]]]] = None,
     ) -> MapManifest:
         if output_format not in {"both", "sqlite", "jsonl"}:
             raise MapError("output format must be both, sqlite or jsonl")
@@ -115,6 +116,11 @@ class MapWriter:
         records: Dict[str, List[Dict[str, Any]]] = {
             name: list(rows.get(name, [])) for name in EXPORT_NAMES
         }
+        extras: Dict[str, List[Dict[str, Any]]] = {
+            name: list(items) for name, items in (extra_exports or {}).items()
+        }
+        counts = {name: len(records[name]) for name in EXPORT_NAMES}
+        counts.update({name: len(items) for name, items in extras.items()})
 
         out_dir = out_dir.resolve()
         if out_dir == self.root:
@@ -127,7 +133,7 @@ class MapWriter:
         exports_dir = out_dir / "exports"
         if output_format in {"both", "jsonl"}:
             exports_dir.mkdir(parents=True, exist_ok=True)
-        for name in EXPORT_NAMES:
+        for name in [*EXPORT_NAMES, *extras]:
             (exports_dir / f"{name}.jsonl").unlink(missing_ok=True)
 
         sqlite_path = out_dir / "index.sqlite"
@@ -137,14 +143,14 @@ class MapWriter:
         exports: Dict[str, str] = {}
         exports_meta: Dict[str, Dict[str, Any]] = {}
         if output_format in {"both", "jsonl"}:
-            for name in EXPORT_NAMES:
+            for name, items in {**records, **extras}.items():
                 relative = f"exports/{name}.jsonl"
-                self._write_jsonl(exports_dir / f"{name}.jsonl", records[name])
+                self._write_jsonl(exports_dir / f"{name}.jsonl", items)
                 exports[name] = safe_relative_path(relative, "export path")
                 payload = (exports_dir / f"{name}.jsonl").read_bytes()
                 exports_meta[name] = {
                     "path": exports[name],
-                    "rows": len(records[name]),
+                    "rows": len(items),
                     "bytes": len(payload),
                     "sha256": hashlib.sha256(payload).hexdigest(),
                 }
@@ -169,7 +175,7 @@ class MapWriter:
             tool_version=self.envelope.tool_version,
             capabilities=list(self.envelope.capabilities),
             unsupported=list(self.envelope.unsupported),
-            counts={name: len(records[name]) for name in EXPORT_NAMES},
+            counts=counts,
             exports=exports,
             exports_meta=exports_meta,
             index=index_path,

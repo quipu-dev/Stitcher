@@ -44,6 +44,12 @@ CREATE TABLE IF NOT EXISTS symbols (
     -- 1 when the definition only exists inside a TYPE_CHECKING branch.
     is_type_only INTEGER NOT NULL DEFAULT 0,
 
+    -- 1 for @property; the symbol kind stays "method".
+    is_property INTEGER NOT NULL DEFAULT 0,
+
+    -- JSON list of additional declarations (e.g. @overload sites).
+    declarations_json TEXT,
+
     -- Location in source file
     lineno INTEGER NOT NULL,
     col_offset INTEGER NOT NULL,
@@ -127,6 +133,10 @@ CREATE TABLE IF NOT EXISTS 'references' (
 
     -- Import metadata, populated for import and imported-name references.
     module_specifier TEXT,
+    -- Original specifier as written, including leading dots for relative imports.
+    module_specifier_raw TEXT,
+    -- Number of leading dots in a relative import; 0 for absolute imports.
+    relative_level INTEGER NOT NULL DEFAULT 0,
     imported_name TEXT,
     local_name TEXT,
     is_type_only INTEGER NOT NULL DEFAULT 0,

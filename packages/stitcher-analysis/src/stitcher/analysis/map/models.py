@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 MAP_SCHEMA = "stitcher.map.v1"
 MAP_FORMAT_VERSION = 1
 
-PYTHON_PROFILE = "stitcher.map.python.v1"
+PYTHON_PROFILE = "stitcher.map.python.v2"
 TYPESCRIPT_PROFILE = "stitcher.map.typescript.v2"
 
 EXPORT_NAMES = ("files", "symbols", "references", "scopes", "edges")

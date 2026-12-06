@@ -53,6 +53,8 @@ class FunctionDef:
     is_async: bool = False
     is_static: bool = False  # @staticmethod
     is_class: bool = False  # @classmethod
+    is_property: bool = False  # @property
+    overload_locations: List[SourceLocation] = field(default_factory=list)
     location: Optional[SourceLocation] = None
 
 

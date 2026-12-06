@@ -37,6 +37,8 @@ class UsageLocation:
     local_name: Optional[str] = None
     is_type_only: bool = False
     is_relative: bool = False
+    module_specifier_raw: Optional[str] = None
+    relative_level: int = 0
     edge_kind: Optional[str] = None
     scope_id: Optional[str] = None
 

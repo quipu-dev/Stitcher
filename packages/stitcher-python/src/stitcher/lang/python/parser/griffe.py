@@ -45,7 +45,14 @@ class GriffePythonParser(LanguageParserProtocol):
             elif member.is_class:
                 classes.append(self._map_class(cast(griffe.Class, member)))
             elif member.is_attribute:
-                attributes.append(self._map_attribute(cast(griffe.Attribute, member)))
+                if "property" in getattr(member, "labels", set()):
+                    functions.append(
+                        self._map_property(cast(griffe.Attribute, member))
+                    )
+                else:
+                    attributes.append(
+                        self._map_attribute(cast(griffe.Attribute, member))
+                    )
 
         return ModuleDef(
             file_path=file_path,
@@ -83,7 +90,14 @@ class GriffePythonParser(LanguageParserProtocol):
             elif member.is_function:
                 methods.append(self._map_function(cast(griffe.Function, member)))
             elif member.is_attribute:
-                attributes.append(self._map_attribute(cast(griffe.Attribute, member)))
+                if "property" in getattr(member, "labels", set()):
+                    methods.append(
+                        self._map_property(cast(griffe.Attribute, member))
+                    )
+                else:
+                    attributes.append(
+                        self._map_attribute(cast(griffe.Attribute, member))
+                    )
         return ClassDef(
             name=gc.name,
             bases=[str(b) for b in gc.bases],
@@ -91,6 +105,15 @@ class GriffePythonParser(LanguageParserProtocol):
             attributes=attributes,
             methods=methods,
             location=self._extract_location(gc),
+        )
+
+    def _map_property(self, ga: griffe.Attribute) -> FunctionDef:
+        return FunctionDef(
+            name=ga.name,
+            args=[],
+            decorators=["property"],
+            is_property=True,
+            location=self._extract_location(ga),
         )
 
     def _map_attribute(self, ga: griffe.Attribute) -> Attribute:
@@ -109,6 +132,14 @@ class GriffePythonParser(LanguageParserProtocol):
         )
 
     def _map_function(self, gf: griffe.Function) -> FunctionDef:
+        overload_locations = [
+            location
+            for location in (
+                self._extract_location(overload)
+                for overload in (getattr(gf, "overloads", None) or [])
+            )
+            if location is not None
+        ]
         return FunctionDef(
             name=gf.name,
             args=[self._map_argument(p) for p in gf.parameters],
@@ -117,6 +148,8 @@ class GriffePythonParser(LanguageParserProtocol):
             decorators=[str(d.value) for d in gf.decorators],
             is_static="staticmethod" in gf.labels,
             is_class="classmethod" in gf.labels,
+            is_property="property" in getattr(gf, "labels", set()),
+            overload_locations=overload_locations,
             location=self._extract_location(gf),
         )
 

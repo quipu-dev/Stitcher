@@ -29,6 +29,8 @@ class SymbolRecord:
     scope_id: Optional[str] = None
     exported: bool = False
     is_type_only: bool = False
+    is_property: bool = False
+    declarations: Optional[List[dict]] = None
 
 
 @dataclass
@@ -50,6 +52,8 @@ class ReferenceRecord:
     is_type_only: bool = False
     is_relative: bool = False
     resolution: Optional[str] = None
+    module_specifier_raw: Optional[str] = None
+    relative_level: int = 0
 
 
 @dataclass
